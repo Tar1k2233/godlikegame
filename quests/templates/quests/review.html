@@ -1,0 +1,31 @@
+{% extends "quests/base.html" %}
+{% block title %}Перевірка{% endblock %}
+{% block content %}
+<h1>На перевірці ({{ pending|length }})</h1>
+{% for s in pending %}
+<div class="card">
+  <div class="row">
+    <strong>{{ s.child.name|default:"Без імені" }}</strong>
+    <span class="muted">{{ s.child.phone }}</span>
+  </div>
+  <div class="muted">{{ s.task.quest.title }} → {{ s.task.position }}. {{ s.task.title }} · {{ s.created_at|date:"d.m H:i" }}</div>
+  {% if s.text %}<p class="pre" style="background:#f8fafc;border-radius:12px;padding:10px">{{ s.text }}</p>{% endif %}
+  {% if s.photos.all %}
+    <div class="photos" style="margin-top:10px">
+      {% for p in s.photos.all %}
+        <a href="{% url 'protected_media' p.image.name %}" target="_blank"><img src="{% url 'protected_media' p.image.name %}" alt="" loading="lazy"></a>
+      {% endfor %}
+    </div>
+  {% endif %}
+  <form method="post" action="{% url 'review_decide' s.pk %}" style="margin-top:10px">{% csrf_token %}
+    <input type="text" name="comment" placeholder="Коментар (обов'язково, якщо повертаєш)">
+    <div class="actions">
+      <button class="btn" name="decision" value="approved">✅ Прийняти</button>
+      <button class="btn secondary" name="decision" value="rejected">🔁 Повернути</button>
+    </div>
+  </form>
+</div>
+{% empty %}
+<p class="card">Усе перевірено 🎉</p>
+{% endfor %}
+{% endblock %}

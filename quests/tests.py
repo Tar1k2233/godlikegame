@@ -1,0 +1,173 @@
+import re
+import shutil
+import tempfile
+from io import BytesIO
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from PIL import Image
+
+from .models import PhoneCode, Quest, Submission, Task, User
+from .phone import normalize_ua_phone
+
+TMP_MEDIA = tempfile.mkdtemp()
+
+
+def jpeg(name="p.jpg"):
+    buf = BytesIO()
+    Image.new("RGB", (3000, 2000), "white").save(buf, "JPEG")
+    return SimpleUploadedFile(name, buf.getvalue(), content_type="image/jpeg")
+
+
+class PhoneTests(TestCase):
+    def test_normalize(self):
+        self.assertEqual(normalize_ua_phone("067 123 45 67"), "+380671234567")
+        self.assertEqual(normalize_ua_phone("+38 (067) 123-45-67"), "+380671234567")
+        self.assertIsNone(normalize_ua_phone("12345"))
+
+
+@override_settings(SMS_BACKEND="console")
+class LoginTests(TestCase):
+    def test_full_login_flow(self):
+        with self.assertLogs("quests.sms", level="WARNING") as logs:
+            r = self.client.post(reverse("login"), {"phone": "0671234567"})
+        self.assertRedirects(r, reverse("login_code"))
+        code = re.search(r": (\d{6})$", logs.output[0]).group(1)
+
+        r = self.client.post(reverse("login_code"), {"code": "000000" if code != "000000" else "111111"})
+        self.assertContains(r, "неправильний")
+
+        r = self.client.post(reverse("login_code"), {"code": code})
+        self.assertRedirects(r, reverse("home"), fetch_redirect_response=False)
+        self.assertTrue(User.objects.filter(phone="+380671234567").exists())
+        # Без імені відправляє на сторінку привітання.
+        self.assertRedirects(self.client.get(reverse("home")), reverse("welcome"))
+
+    def test_resend_rate_limit(self):
+        self.client.post(reverse("login"), {"phone": "0671234567"})
+        self.client.get(reverse("login"))
+        r = self.client.post(reverse("login"), {"phone": "0671234567"})
+        self.assertContains(r, "Зачекай")
+        self.assertEqual(PhoneCode.objects.count(), 1)
+
+    def test_too_many_attempts(self):
+        with self.assertLogs("quests.sms", level="WARNING") as logs:
+            self.client.post(reverse("login"), {"phone": "0671234567"})
+        code = re.search(r": (\d{6})$", logs.output[0]).group(1)
+        wrong = "000000" if code != "000000" else "111111"
+        for _ in range(5):
+            self.client.post(reverse("login_code"), {"code": wrong})
+        r = self.client.post(reverse("login_code"), {"code": code})
+        self.assertContains(r, "неправильний")
+
+    def test_pages_require_login(self):
+        self.assertRedirects(self.client.get(reverse("quest_list")), "/login/?next=/quests/")
+
+
+@override_settings(MEDIA_ROOT=TMP_MEDIA)
+class QuestFlowTests(TestCase):
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(TMP_MEDIA, ignore_errors=True)
+
+    def setUp(self):
+        self.child = User.objects.create_user("+380670000001", name="Оля")
+        self.other = User.objects.create_user("+380670000002", name="Петро")
+        self.admin = User.objects.create_user("+380670000009", name="Тарас", is_staff=True)
+        self.quest = Quest.objects.create(title="Зима", is_published=True)
+        self.t1 = Task.objects.create(quest=self.quest, position=1, title="Сніговик")
+        self.t2 = Task.objects.create(quest=self.quest, position=2, title="Книга", proof_type=Task.PROOF_TEXT)
+        self.client.force_login(self.child)
+
+    def test_second_task_locked_until_first_approved(self):
+        r = self.client.get(reverse("task_detail", args=[self.t2.pk]))
+        self.assertRedirects(r, reverse("quest_detail", args=[self.quest.pk]))
+        r = self.client.post(reverse("task_detail", args=[self.t2.pk]), {"text": "прочитав"})
+        self.assertEqual(Submission.objects.count(), 0)
+
+        r = self.client.post(reverse("task_detail", args=[self.t1.pk]), {"photos": [jpeg(), jpeg()]})
+        self.assertRedirects(r, reverse("quest_detail", args=[self.quest.pk]))
+        sub = Submission.objects.get()
+        self.assertEqual(sub.photos.count(), 2)
+        with Image.open(sub.photos.first().image.path) as img:
+            self.assertLessEqual(max(img.size), 1600)
+
+        # Ще заблоковано, поки на перевірці; повторно здати не можна.
+        self.client.post(reverse("task_detail", args=[self.t1.pk]), {"photos": [jpeg()]})
+        self.assertEqual(Submission.objects.count(), 1)
+        self.assertRedirects(
+            self.client.get(reverse("task_detail", args=[self.t2.pk])), reverse("quest_detail", args=[self.quest.pk])
+        )
+
+        # Адмін приймає, відкривається друге завдання.
+        self.client.force_login(self.admin)
+        self.client.post(reverse("review_decide", args=[sub.pk]), {"decision": "approved"})
+        sub.refresh_from_db()
+        self.assertEqual(sub.status, "approved")
+
+        self.client.force_login(self.child)
+        self.assertEqual(self.client.get(reverse("task_detail", args=[self.t2.pk])).status_code, 200)
+        self.client.post(reverse("task_detail", args=[self.t2.pk]), {"text": "Прочитав «Котигорошко»"})
+        self.assertEqual(Submission.objects.filter(task=self.t2).count(), 1)
+
+    def test_reject_requires_comment_and_allows_resubmit(self):
+        self.client.post(reverse("task_detail", args=[self.t1.pk]), {"photos": [jpeg()]})
+        sub = Submission.objects.get()
+        self.client.force_login(self.admin)
+        self.client.post(reverse("review_decide", args=[sub.pk]), {"decision": "rejected"})
+        sub.refresh_from_db()
+        self.assertEqual(sub.status, "pending")
+        self.client.post(reverse("review_decide", args=[sub.pk]), {"decision": "rejected", "comment": "Не видно сніговика"})
+        sub.refresh_from_db()
+        self.assertEqual(sub.status, "rejected")
+
+        self.client.force_login(self.child)
+        r = self.client.get(reverse("task_detail", args=[self.t1.pk]))
+        self.assertContains(r, "Не видно сніговика")
+        self.client.post(reverse("task_detail", args=[self.t1.pk]), {"photos": [jpeg()]})
+        self.assertEqual(Submission.objects.filter(status="pending").count(), 1)
+
+    def test_photo_required_and_fake_image_rejected(self):
+        r = self.client.post(reverse("task_detail", args=[self.t1.pk]), {})
+        self.assertContains(r, "хоча б одне фото")
+        fake = SimpleUploadedFile("x.jpg", b"not an image", content_type="image/jpeg")
+        r = self.client.post(reverse("task_detail", args=[self.t1.pk]), {"photos": [fake]})
+        self.assertContains(r, "не схожий на фото")
+        self.assertEqual(Submission.objects.count(), 0)
+
+    def test_photos_private(self):
+        self.client.post(reverse("task_detail", args=[self.t1.pk]), {"photos": [jpeg()]})
+        url = reverse("protected_media", args=[Submission.objects.get().photos.first().image.name])
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.client.logout()
+        self.assertEqual(self.client.get(url).status_code, 302)
+
+    def test_child_cannot_review(self):
+        self.client.post(reverse("task_detail", args=[self.t1.pk]), {"photos": [jpeg()]})
+        sub = Submission.objects.get()
+        self.client.post(reverse("review_decide", args=[sub.pk]), {"decision": "approved"})
+        sub.refresh_from_db()
+        self.assertEqual(sub.status, "pending")
+        self.assertNotEqual(self.client.get(reverse("review")).status_code, 200)
+
+    def test_unpublished_quest_hidden(self):
+        self.quest.is_published = False
+        self.quest.save()
+        self.assertEqual(self.client.get(reverse("quest_detail", args=[self.quest.pk])).status_code, 404)
+        self.assertNotContains(self.client.get(reverse("quest_list")), "Зима")
+
+    def test_admin_pages_render(self):
+        self.client.post(reverse("task_detail", args=[self.t1.pk]), {"photos": [jpeg()]})
+        admin = User.objects.create_superuser("+380670000010", "x")
+        self.client.force_login(admin)
+        for name in ["admin:quests_quest_changelist", "admin:quests_user_changelist", "admin:quests_submission_changelist", "review"]:
+            self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
+        self.assertEqual(self.client.get(reverse("admin:quests_quest_change", args=[self.quest.pk])).status_code, 200)
+        sub = Submission.objects.get()
+        self.assertEqual(self.client.get(reverse("admin:quests_submission_change", args=[sub.pk])).status_code, 200)

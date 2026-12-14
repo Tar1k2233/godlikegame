@@ -1,0 +1,13 @@
+{% extends "quests/base.html" %}
+{% block content %}
+<h1 class="center" style="margin-top:48px">🏔️ Квести</h1>
+<div class="card">
+  <form method="post">{% csrf_token %}
+    <label for="code">Код із SMS на {{ phone }}</label>
+    <input id="code" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required autofocus>
+    <button class="btn wide">Увійти</button>
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  </form>
+  <p class="center"><a class="muted" href="{% url 'login' %}">Змінити номер або надіслати ще раз</a></p>
+</div>
+{% endblock %}

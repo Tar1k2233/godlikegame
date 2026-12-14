@@ -1,0 +1,213 @@
+import mimetypes
+from pathlib import Path
+
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import get_user_model, login, logout
+from django.contrib.auth.decorators import login_required
+from django.contrib.admin.views.decorators import staff_member_required
+from django.db import IntegrityError, transaction
+from django.http import FileResponse, Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from . import progress
+from .images import BadImage, normalize_photo
+from .models import Quest, Submission, SubmissionPhoto, Task
+from .phone import normalize_ua_phone
+from .sms import SmsError, send_code, verify_code
+
+User = get_user_model()
+
+
+def _client_ip(request):
+    fwd = request.META.get("HTTP_X_FORWARDED_FOR")
+    return fwd.split(",")[0].strip() if fwd else request.META.get("REMOTE_ADDR")
+
+
+# ---------- Вхід ----------
+
+def login_phone(request):
+    if request.user.is_authenticated:
+        return redirect("home")
+    error = None
+    phone_input = ""
+    if request.method == "POST":
+        phone_input = request.POST.get("phone", "")
+        phone = normalize_ua_phone(phone_input)
+        if not phone:
+            error = "Введи номер у форматі 0XX XXX XX XX"
+        else:
+            try:
+                send_code(phone, _client_ip(request))
+            except SmsError as e:
+                error = str(e)
+            else:
+                request.session["login_phone"] = phone
+                return redirect("login_code")
+    return render(request, "quests/login_phone.html", {"error": error, "phone": phone_input})
+
+
+def login_code(request):
+    phone = request.session.get("login_phone")
+    if not phone:
+        return redirect("login")
+    error = None
+    if request.method == "POST":
+        if verify_code(phone, request.POST.get("code", "")):
+            user, _ = User.objects.get_or_create(phone=phone)
+            if not user.is_active:
+                error = "Акаунт вимкнено."
+            else:
+                request.session.pop("login_phone", None)
+                login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+                return redirect("home")
+        else:
+            error = "Код неправильний або застарів."
+    return render(request, "quests/login_code.html", {"error": error, "phone": phone})
+
+
+@require_POST
+def logout_view(request):
+    logout(request)
+    return redirect("login")
+
+
+@login_required
+def welcome(request):
+    if request.method == "POST":
+        name = request.POST.get("name", "").strip()[:50]
+        if name:
+            request.user.name = name
+            request.user.save(update_fields=["name"])
+            return redirect("home")
+    return render(request, "quests/welcome.html")
+
+
+@login_required
+def home(request):
+    if not request.user.name:
+        return redirect("welcome")
+    if request.user.is_staff:
+        return redirect("review")
+    return redirect("quest_list")
+
+
+# ---------- Дитяча частина ----------
+
+@login_required
+def quest_list(request):
+    if not request.user.name:
+        return redirect("welcome")
+    items = []
+    for quest in Quest.objects.filter(is_published=True):
+        states = progress.quest_states(quest, request.user)
+        done = sum(1 for s in states if s.state == progress.APPROVED)
+        total = len(states)
+        items.append(
+            {"quest": quest, "done": done, "total": total, "percent": int(done * 100 / total) if total else 0}
+        )
+    return render(request, "quests/quest_list.html", {"items": items})
+
+
+@login_required
+def quest_detail(request, pk):
+    quest = get_object_or_404(Quest, pk=pk, is_published=True)
+    states = progress.quest_states(quest, request.user)
+    finished = bool(states) and all(s.state == progress.APPROVED for s in states)
+    return render(request, "quests/quest_detail.html", {"quest": quest, "states": states, "finished": finished})
+
+
+@login_required
+def task_detail(request, pk):
+    task = get_object_or_404(Task.objects.select_related("quest"), pk=pk, quest__is_published=True)
+    ts = progress.task_state(task, request.user)
+    if ts.state == progress.LOCKED:
+        return redirect("quest_detail", pk=task.quest_id)
+
+    error = None
+    if request.method == "POST" and ts.can_submit:
+        text = request.POST.get("text", "").strip()[:2000] if task.allows_text else ""
+        files = request.FILES.getlist("photos") if task.allows_photo else []
+        if len(files) > settings.MAX_PHOTOS_PER_SUBMISSION:
+            error = f"Можна додати не більше {settings.MAX_PHOTOS_PER_SUBMISSION} фото."
+        elif any(f.size > settings.MAX_PHOTO_BYTES for f in files):
+            error = "Фото завелике."
+        elif task.proof_type == Task.PROOF_PHOTO and not files:
+            error = "Додай хоча б одне фото 📷"
+        elif task.proof_type == Task.PROOF_TEXT and not text:
+            error = "Напиши відповідь ✏️"
+        elif task.proof_type == Task.PROOF_ANY and not files and not text:
+            error = "Додай фото або напиши відповідь"
+        else:
+            try:
+                photos = [normalize_photo(f) for f in files]
+            except BadImage:
+                error = "Один із файлів не схожий на фото. Спробуй інше."
+            else:
+                try:
+                    with transaction.atomic():
+                        # Перевіряємо ще раз усередині транзакції.
+                        if not progress.task_state(task, request.user).can_submit:
+                            return redirect("quest_detail", pk=task.quest_id)
+                        sub = Submission.objects.create(task=task, child=request.user, text=text)
+                        for content in photos:
+                            p = SubmissionPhoto(submission=sub)
+                            p.image.save("photo.jpg", content, save=True)
+                except IntegrityError:
+                    return redirect("quest_detail", pk=task.quest_id)
+                messages.success(request, "Надіслано на перевірку! 🎉")
+                return redirect("quest_detail", pk=task.quest_id)
+
+    return render(
+        request,
+        "quests/task_detail.html",
+        {"task": task, "ts": ts, "error": error, "max_photos": settings.MAX_PHOTOS_PER_SUBMISSION},
+    )
+
+
+# ---------- Перевірка (адмін) ----------
+
+@staff_member_required(login_url="login")
+def review(request):
+    pending = (
+        Submission.objects.filter(status=Submission.PENDING)
+        .select_related("child", "task", "task__quest")
+        .prefetch_related("photos")
+        .order_by("created_at")
+    )
+    return render(request, "quests/review.html", {"pending": pending})
+
+
+@staff_member_required(login_url="login")
+@require_POST
+def review_decide(request, pk):
+    decision = request.POST.get("decision")
+    comment = request.POST.get("comment", "").strip()
+    if decision not in (Submission.APPROVED, Submission.REJECTED):
+        return redirect("review")
+    if decision == Submission.REJECTED and not comment:
+        messages.error(request, "Щоб повернути здачу, напиши коментар: що треба виправити.")
+        return redirect("review")
+    updated = Submission.objects.filter(pk=pk, status=Submission.PENDING).update(
+        status=decision, admin_comment=comment, reviewed_at=timezone.now()
+    )
+    if updated:
+        messages.success(request, "Прийнято ✅" if decision == Submission.APPROVED else "Повернуто на доопрацювання 🔁")
+    return redirect("review")
+
+
+# ---------- Фото з перевіркою доступу ----------
+
+@login_required
+def protected_media(request, path):
+    photo = SubmissionPhoto.objects.filter(image=path).select_related("submission").first()
+    if not photo or not (request.user.is_staff or photo.submission.child_id == request.user.id):
+        raise Http404
+    full = (Path(settings.MEDIA_ROOT) / path).resolve()
+    if not full.is_relative_to(Path(settings.MEDIA_ROOT).resolve()) or not full.exists():
+        raise Http404
+    resp = FileResponse(open(full, "rb"), content_type=mimetypes.guess_type(full.name)[0] or "image/jpeg")
+    resp["Cache-Control"] = "private, max-age=3600"
+    return resp

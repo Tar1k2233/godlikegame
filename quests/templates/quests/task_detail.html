@@ -1,0 +1,28 @@
+{% extends "quests/base.html" %}
+{% block content %}
+<a class="muted" href="{% url 'quest_detail' task.quest_id %}">← До квесту «{{ task.quest.title }}»</a>
+<div class="card" style="margin-top:8px">
+  <h1>{{ task.title }}</h1>
+  {% if task.description %}<p class="pre">{{ task.description }}</p>{% endif %}
+  <p class="muted">Як здати: {{ task.get_proof_type_display }}</p>
+  <p><strong>{{ ts.label }}</strong></p>
+  {% if ts.state == "rejected" and ts.submission.admin_comment %}<p class="note">💬 {{ ts.submission.admin_comment }}</p>{% endif %}
+  {% if ts.state == "approved" and ts.submission.admin_comment %}<p class="msg">💬 {{ ts.submission.admin_comment }}</p>{% endif %}
+</div>
+{% if ts.can_submit %}
+<div class="card">
+  <form method="post" enctype="multipart/form-data" onsubmit="var b=this.querySelector('button'); b.disabled=true; b.textContent='Надсилаю…';">{% csrf_token %}
+    {% if task.allows_photo %}
+      <label for="photos">📷 Фото (до {{ max_photos }})</label>
+      <input id="photos" type="file" name="photos" accept="image/*" multiple>
+    {% endif %}
+    {% if task.allows_text %}
+      <label for="text">✏️ Відповідь</label>
+      <textarea id="text" name="text" maxlength="2000"></textarea>
+    {% endif %}
+    <button class="btn wide">Надіслати на перевірку</button>
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  </form>
+</div>
+{% endif %}
+{% endblock %}

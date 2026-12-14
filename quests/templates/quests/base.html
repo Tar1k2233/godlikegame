@@ -1,0 +1,30 @@
+{% load static %}<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Квести{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'quests/style.css' %}">
+</head>
+<body>
+<main>
+  {% if user.is_authenticated %}
+  <header>
+    <a class="logo" href="{% url 'home' %}">🏔️ Квести</a>
+    <nav>
+      {% if user.is_staff %}
+        <a href="{% url 'review' %}">Перевірка{% if pending_count %} <span class="badge">{{ pending_count }}</span>{% endif %}</a>
+        <a href="{% url 'admin:quests_quest_changelist' %}">Квести</a>
+        <a href="{% url 'admin:quests_user_changelist' %}">Діти</a>
+      {% endif %}
+      <a href="{% url 'quest_list' %}">{% if user.is_staff %}Як бачить дитина{% else %}Мої квести{% endif %}</a>
+      <span class="muted">{{ user.name }}</span>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linkbtn">Вийти</button></form>
+    </nav>
+  </header>
+  {% endif %}
+  {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

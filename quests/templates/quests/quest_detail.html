@@ -1,0 +1,14 @@
+{% extends "quests/base.html" %}
+{% block content %}
+<a class="muted" href="{% url 'quest_list' %}">← Усі квести</a>
+<h1>{{ quest.title }}</h1>
+{% if quest.description %}<p class="pre">{{ quest.description }}</p>{% endif %}
+{% if finished %}<p class="card center" style="font-size:1.3rem;font-weight:700">🏆 Вітаю! Квест пройдено!</p>{% endif %}
+{% for s in states %}
+  {% if s.state == "locked" %}
+    <div class="card locked"><strong>{{ s.number }}. ???</strong><div class="muted">{{ s.label }}</div></div>
+  {% else %}
+    <a class="card" href="{% url 'task_detail' s.task.pk %}"><strong>{{ s.number }}. {{ s.task.title }}</strong><div>{{ s.label }}</div></a>
+  {% endif %}
+{% endfor %}
+{% endblock %}

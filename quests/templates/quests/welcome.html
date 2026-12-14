@@ -1,0 +1,10 @@
+{% extends "quests/base.html" %}
+{% block content %}
+<div class="card" style="margin-top:32px">
+  <h1>Привіт! 👋 Як тебе звати?</h1>
+  <form method="post">{% csrf_token %}
+    <input type="text" name="name" value="{{ user.name }}" maxlength="50" required autofocus>
+    <button class="btn wide">Далі</button>
+  </form>
+</div>
+{% endblock %}

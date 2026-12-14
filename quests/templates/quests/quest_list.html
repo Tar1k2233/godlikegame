@@ -1,0 +1,16 @@
+{% extends "quests/base.html" %}
+{% block content %}
+<h1>Мої квести</h1>
+{% for it in items %}
+  <a class="card" href="{% url 'quest_detail' it.quest.pk %}">
+    <div class="row">
+      <h2>{{ it.quest.title }}</h2>
+      <span class="muted">{% if it.total and it.done == it.total %}🏆 Пройдено{% else %}{{ it.done }} / {{ it.total }}{% endif %}</span>
+    </div>
+    {% if it.quest.description %}<p class="muted pre">{{ it.quest.description }}</p>{% endif %}
+    <div class="bar"><div style="width:{{ it.percent }}%"></div></div>
+  </a>
+{% empty %}
+  <p class="card">Квестів поки немає. Скоро з'являться! 🚀</p>
+{% endfor %}
+{% endblock %}
