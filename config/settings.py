@@ -133,6 +133,7 @@ TWILIO_VERIFY_SERVICE_SID = os.environ.get("TWILIO_VERIFY_SERVICE_SID", "")
 SMS_RESEND_SECONDS = 60
 SMS_MAX_PER_PHONE_PER_HOUR = 5
 SMS_MAX_PER_IP_PER_HOUR = 20
+OTP_LENGTH = 4  # для Twilio довжину коду задай і в налаштуваннях Verify Service (Code length)
 OTP_MAX_ATTEMPTS = 5
 OTP_TTL_SECONDS = 10 * 60
 

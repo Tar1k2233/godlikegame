@@ -50,7 +50,7 @@ def send_code(phone: str, ip: str | None = None) -> None:
             raise SmsError("Не вдалося надіслати SMS. Спробуй трохи пізніше.")
         PhoneCode.objects.create(phone=phone, ip=ip)
     else:
-        code = f"{secrets.randbelow(1_000_000):06d}"
+        code = f"{secrets.randbelow(10 ** settings.OTP_LENGTH):0{settings.OTP_LENGTH}d}"
         PhoneCode.objects.create(phone=phone, ip=ip, code_hash=make_password(code))
         log.warning("SMS-КОД (тестовий режим) для %s: %s", phone, code)
 

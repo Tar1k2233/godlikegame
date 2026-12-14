@@ -55,6 +55,12 @@ class Quest(models.Model):
     title = models.CharField("назва", max_length=200)
     description = models.TextField("опис", blank=True)
     is_published = models.BooleanField("опубліковано", default=False, help_text="Діти бачать лише опубліковані квести")
+    sequential = models.BooleanField(
+        "завдання по черзі",
+        default=True,
+        help_text="Увімкнено: наступне завдання відкривається після прийняття попереднього. "
+        "Вимкнено: усі завдання квесту відкриті одразу.",
+    )
     order = models.PositiveIntegerField("порядок", default=0)
     reward_title = models.CharField(
         "нагорода", max_length=200, blank=True, help_text="Що дитина отримає, коли пройде квест. Напр. «Похід у кіно»"

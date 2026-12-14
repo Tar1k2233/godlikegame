@@ -46,12 +46,12 @@ class TaskInline(admin.StackedInline):
 
 @admin.register(Quest)
 class QuestAdmin(admin.ModelAdmin):
-    list_display = ["title", "is_published", "task_count", "reward_title", "order"]
-    list_editable = ["is_published", "order"]
+    list_display = ["title", "is_published", "sequential", "task_count", "reward_title", "order"]
+    list_editable = ["is_published", "sequential", "order"]
     inlines = [TaskInline]
     readonly_fields = ["reward_preview"]
     fieldsets = [
-        (None, {"fields": ["title", "description", "is_published", "order"]}),
+        (None, {"fields": ["title", "description", "is_published", "sequential", "order"]}),
         (
             "🎁 Нагорода за проходження",
             {"fields": ["reward_title", "reward_description", "reward_image", "reward_preview"]},

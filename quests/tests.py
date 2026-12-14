@@ -33,9 +33,9 @@ class LoginTests(TestCase):
         with self.assertLogs("quests.sms", level="WARNING") as logs:
             r = self.client.post(reverse("login"), {"phone": "0671234567"})
         self.assertRedirects(r, reverse("login_code"))
-        code = re.search(r": (\d{6})$", logs.output[0]).group(1)
+        code = re.search(r": (\d{4})$", logs.output[0]).group(1)
 
-        r = self.client.post(reverse("login_code"), {"code": "000000" if code != "000000" else "111111"})
+        r = self.client.post(reverse("login_code"), {"code": "0000" if code != "0000" else "1111"})
         self.assertContains(r, "неправильний")
 
         r = self.client.post(reverse("login_code"), {"code": code})
@@ -54,8 +54,8 @@ class LoginTests(TestCase):
     def test_too_many_attempts(self):
         with self.assertLogs("quests.sms", level="WARNING") as logs:
             self.client.post(reverse("login"), {"phone": "0671234567"})
-        code = re.search(r": (\d{6})$", logs.output[0]).group(1)
-        wrong = "000000" if code != "000000" else "111111"
+        code = re.search(r": (\d{4})$", logs.output[0]).group(1)
+        wrong = "0000" if code != "0000" else "1111"
         for _ in range(5):
             self.client.post(reverse("login_code"), {"code": wrong})
         r = self.client.post(reverse("login_code"), {"code": code})
@@ -261,3 +261,19 @@ class AutoCheckAndRewardTests(TestCase):
         t = Task(quest=self.q, position=3, title="x", proof_type=Task.PROOF_AUTO)
         with self.assertRaises(ValidationError):
             t.full_clean()
+
+
+class OpenQuestTests(TestCase):
+    def test_all_tasks_open_when_not_sequential(self):
+        q = Quest.objects.create(title="Вільний", is_published=True, sequential=False)
+        t1 = Task.objects.create(quest=q, position=1, title="A", proof_type=Task.PROOF_TEXT)
+        t2 = Task.objects.create(quest=q, position=2, title="B", proof_type=Task.PROOF_TEXT)
+        kid = User.objects.create_user("+380670000001", name="Оля")
+        self.client.force_login(kid)
+        self.assertEqual(self.client.get(reverse("task_detail", args=[t2.pk])).status_code, 200)
+        self.client.post(reverse("task_detail", args=[t2.pk]), {"text": "готово"})
+        self.assertEqual(Submission.objects.filter(task=t2).count(), 1)
+        q.sequential = True
+        q.save()
+        self.assertEqual(self.client.get(reverse("task_detail", args=[t2.pk])).status_code, 200)  # уже здане
+        self.assertEqual(self.client.get(reverse("task_detail", args=[t1.pk])).status_code, 200)

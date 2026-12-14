@@ -28,13 +28,13 @@ QUESTS = [
             ("Знайди сліди на снігу", "Знайди сліди тварин або птахів на снігу. Сфотографуй і напиши, чиї вони, на твою думку.", ANY, "tracks"),
             ("Зроби годівничку для птахів", "Зроби годівничку з пакета з-під соку чи пляшки, повісь і насип насіння. Надішли фото.", PHOTO, "feeder"),
             ("Намалюй зимовий малюнок", "Намалюй, яка зима за твоїм вікном. Фарби, олівці, що завгодно!", PHOTO, "drawing"),
-            ("Відгадай загадку", "Білий, а не цукор,\nніг немає, а йде.\nЩо це?", AUTO, None),
+            ("Відгадай загадку", "Білий, а не цукор,\nніг немає, а йде.\nЩо це?", AUTO, None, "сніг\nсніжок"),
         ],
         ("Чашка какао з маршмелоу", "Велика чашка гарячого какао з маршмелоу і печивом 🍪", "cocoa"),
     ),
     (
         "Добрі справи 💛",
-        "Зроби когось щасливим. Чотири справи для родини.",
+        "Зроби когось щасливим. Чотири справи для родини, виконуй у будь-якому порядку.",
         [
             ("Допоможи приготувати вечерю", "Допоможи мамі чи татові з вечерею: поміняй овочі, накрий на стіл. Фото або розповідь.", ANY, "dinner"),
             ("Прибери свою кімнату", "Наведи лад у кімнаті: іграшки на місці, ліжко застелене. Фото «після».", PHOTO, "room"),
@@ -168,15 +168,17 @@ class Command(BaseCommand):
         quests = []
         for order, (title, desc, tasks, (r_title, r_desc, r_kind)) in enumerate(QUESTS):
             q = Quest.objects.create(
-                title=title, description=desc, is_published=True, order=order, reward_title=r_title, reward_description=r_desc
+                title=title, description=desc, is_published=True, order=order, reward_title=r_title,
+                reward_description=r_desc,
+                sequential=(order != 1),  # «Добрі справи»: усі завдання відкриті одразу
             )
             q.reward_image.save(f"demo-{r_kind}.jpg", demo_image(r_kind, order), save=True)
             created = [
                 Task.objects.create(
                     quest=q, position=i, title=t, description=dsc, proof_type=pt,
-                    answers="сніг\nсніжок" if pt == AUTO else "",
+                    answers=answers[0] if answers else "",
                 )
-                for i, (t, dsc, pt, _) in enumerate(tasks, start=1)
+                for i, (t, dsc, pt, _, *answers) in enumerate(tasks, start=1)
             ]
             quests.append((q, created, [x[3] for x in tasks]))
 

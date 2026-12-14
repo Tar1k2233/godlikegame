@@ -53,7 +53,8 @@ def quest_states(quest: Quest, child) -> list[TaskState]:
     for i, task in enumerate(tasks, start=1):
         if task.id in approved:
             state = APPROVED
-        elif not all_prev_approved:
+        elif quest.sequential and not all_prev_approved and task.id not in latest:
+            # Уже здані завдання не ховаємо, навіть якщо адмін згодом увімкнув режим «по черзі».
             state = LOCKED
         else:
             sub = latest.get(task.id)

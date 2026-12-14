@@ -216,3 +216,14 @@ footer { text-align: center; color: rgba(233,220,196,.6); font-size: .85rem; mar
 .reward-tile.locked-reward img, .reward-tile.locked-reward .reward-emoji { filter: grayscale(1) blur(1px); opacity: .6; }
 .reward-tile .ribbon { margin-top: 6px; font-weight: 700; color: var(--green); }
 @media (max-width: 420px) { .rewards-grid { grid-template-columns: 1fr 1fr; gap: 8px; } }
+
+/* ---------- Заставка нагороди в картці квесту ---------- */
+.card.quest.has-cover { padding-top: 0; }
+.card.quest .cover { position: relative; margin: 0 -22px 14px -18px; height: 170px; overflow: hidden; border-radius: 18px 18px 0 0; }
+.card.quest .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.card.quest .cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(0,0,0,.55)); }
+.card.quest .cover-label {
+  position: absolute; left: 14px; bottom: 10px; z-index: 1; color: #fff; font-weight: 700; font-family: var(--serif);
+  font-size: 1.05rem; text-shadow: 0 1px 4px rgba(0,0,0,.6);
+}
+.card.quest.has-cover::before { z-index: 2; }
