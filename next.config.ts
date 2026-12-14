@@ -1,9 +1,7 @@
 import type { NextConfig } from "next";
 
+// Усі сторінки персональні (залежать від того, хто увійшов), тому кешування сторінок вимкнене.
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
   turbopack: {
     rules: {
       "*.css": {
