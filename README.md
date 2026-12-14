@@ -51,6 +51,7 @@ docker compose logs web | grep SMS
 ### Справжні SMS через Twilio
 1. Зареєструйся на https://www.twilio.com і поповни баланс.
 2. Console → **Verify → Services → Create new**, назва, напр., «Квести». Скопіюй **Service SID** (`VA...`).
+   У налаштуваннях сервісу постав **Code length = 4**, щоб код був 4-значним, як у тестовому режимі.
 3. У Messaging → Settings → **Geo permissions** дозволь Україну.
 4. У `.env`: `SMS_BACKEND=twilio`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` (з головної сторінки Console),
    `TWILIO_VERIFY_SERVICE_SID`. Потім `docker compose up -d`.
