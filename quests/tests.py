@@ -354,3 +354,31 @@ class PinLoginTests(TestCase):
 
     def test_pages_require_login(self):
         self.assertRedirects(self.client.get(reverse("rewards")), "/login/?next=/rewards/")
+
+
+@override_settings(MEDIA_ROOT=TMP_MEDIA)
+class ExportImportTests(TestCase):
+    def test_roundtrip_skips_existing(self):
+        import os
+        from django.core.management import call_command
+
+        q = Quest.objects.create(title="Зима", is_published=True, sequential=False, reward_title="Какао")
+        q.reward_image.save("r.jpg", jpeg(), save=True)
+        Task.objects.create(quest=q, position=1, title="Загадка", proof_type=Task.PROOF_AUTO, answers="сніг")
+        Task.objects.create(quest=q, position=2, title="Сніговик")
+        Quest.objects.create(title="Друга")
+        path = os.path.join(TMP_MEDIA, "export.zip")
+        call_command("export_quests", output=path, stdout=open(os.devnull, "w"))
+
+        Quest.objects.filter(title="Зима").delete()
+        call_command("import_quests", path, dry_run=True, stdout=open(os.devnull, "w"))
+        self.assertFalse(Quest.objects.filter(title="Зима").exists())
+
+        call_command("import_quests", path, stdout=open(os.devnull, "w"))
+        q2 = Quest.objects.get(title="Зима")
+        self.assertFalse(q2.sequential)
+        self.assertEqual(q2.reward_title, "Какао")
+        self.assertTrue(q2.reward_image)
+        self.assertEqual(list(q2.tasks.values_list("title", flat=True)), ["Загадка", "Сніговик"])
+        self.assertTrue(q2.tasks.get(position=1).check_answer("Сніг"))
+        self.assertEqual(Quest.objects.filter(title="Друга").count(), 1)  # не задубльовано
