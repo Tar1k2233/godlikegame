@@ -1,6 +1,5 @@
 Django==6.1.4
 psycopg[binary]==3.3.10
 gunicorn==27.0.1
-twilio==9.14.0
 Pillow==13.0.0
 whitenoise==6.12.0

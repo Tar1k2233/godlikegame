@@ -277,3 +277,42 @@ class OpenQuestTests(TestCase):
         q.save()
         self.assertEqual(self.client.get(reverse("task_detail", args=[t2.pk])).status_code, 200)  # уже здане
         self.assertEqual(self.client.get(reverse("task_detail", args=[t1.pk])).status_code, 200)
+
+
+class TurboSmsTests(TestCase):
+    def _fake(self, body):
+        import json
+        from unittest import mock
+
+        resp = mock.MagicMock()
+        resp.__enter__.return_value = resp
+        resp.read.return_value = json.dumps(body).encode()
+        return mock.patch("urllib.request.urlopen", return_value=resp)
+
+    @override_settings(SMS_BACKEND="turbosms", TURBOSMS_TOKEN="tok", TURBOSMS_SENDER="Kvesty")
+    def test_send_and_verify(self):
+        import json
+
+        ok = {"response_code": 0, "response_status": "OK",
+              "response_result": [{"phone": "380671234567", "response_code": 0, "message_id": "x", "response_status": "OK"}]}
+        with self._fake(ok) as m:
+            r = self.client.post(reverse("login"), {"phone": "0671234567"})
+        self.assertRedirects(r, reverse("login_code"))
+        req = m.call_args.args[0]
+        self.assertEqual(req.full_url, "https://api.turbosms.ua/message/send.json")
+        self.assertEqual(req.get_header("Authorization"), "Bearer tok")
+        body = json.loads(req.data)
+        self.assertEqual(body["recipients"], ["380671234567"])
+        self.assertEqual(body["sms"]["sender"], "Kvesty")
+        code = re.search(r"(\d{4})$", body["sms"]["text"]).group(1)
+        r = self.client.post(reverse("login_code"), {"code": code})
+        self.assertRedirects(r, reverse("home"), fetch_redirect_response=False)
+
+    @override_settings(SMS_BACKEND="turbosms", TURBOSMS_TOKEN="tok", TURBOSMS_SENDER="Kvesty")
+    def test_rejected_by_provider(self):
+        bad = {"response_code": 0, "response_status": "OK",
+               "response_result": [{"phone": "380671234567", "response_code": 305, "response_status": "INVALID_PHONE"}]}
+        with self._fake(bad), self.assertLogs("quests.sms", level="ERROR"):
+            r = self.client.post(reverse("login"), {"phone": "0671234567"})
+        self.assertContains(r, "Не вдалося надіслати SMS")
+        self.assertEqual(PhoneCode.objects.count(), 0)

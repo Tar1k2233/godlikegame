@@ -1,11 +1,15 @@
 """Надсилання й перевірка SMS-кодів.
 
-SMS_BACKEND=console: код генерується тут і друкується в лог (для тестів без витрат).
-SMS_BACKEND=twilio: код генерує й перевіряє Twilio Verify (він сам обмежує спроби).
+Код генерує й перевіряє наш сервер (у базі зберігається лише хеш коду).
+SMS_BACKEND=console: код друкується в лог (для тестів без витрат).
+SMS_BACKEND=turbosms: код надсилається через HTTP API TurboSMS (https://turbosms.ua/api.html).
 """
 
+import json
 import logging
 import secrets
+import urllib.error
+import urllib.request
 from datetime import timedelta
 
 from django.conf import settings
@@ -16,9 +20,15 @@ from .models import PhoneCode
 
 log = logging.getLogger(__name__)
 
+TURBOSMS_URL = "https://api.turbosms.ua/message/send.json"
+
 
 class SmsError(Exception):
     """Помилка з текстом, який можна показати користувачу."""
+
+
+def _mask(phone: str) -> str:
+    return phone[:-4] + "****"
 
 
 def _check_rate_limits(phone: str, ip: str | None):
@@ -33,26 +43,48 @@ def _check_rate_limits(phone: str, ip: str | None):
         raise SmsError("Забагато спроб. Спробуй пізніше.")
 
 
-def _twilio_verify():
-    from twilio.rest import Client
+def _send_turbosms(phone: str, text: str) -> None:
+    if not settings.TURBOSMS_TOKEN or not settings.TURBOSMS_SENDER:
+        log.error("TurboSMS: не задано TURBOSMS_TOKEN або TURBOSMS_SENDER у .env")
+        raise SmsError("Не вдалося надіслати SMS. Спробуй трохи пізніше.")
+    payload = {
+        "recipients": [phone.lstrip("+")],
+        "sms": {"sender": settings.TURBOSMS_SENDER, "text": text},
+    }
+    req = urllib.request.Request(
+        TURBOSMS_URL,
+        data=json.dumps(payload).encode(),
+        headers={"Authorization": f"Bearer {settings.TURBOSMS_TOKEN}", "Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = json.load(resp)
+    except (urllib.error.URLError, TimeoutError, ValueError) as e:
+        log.error("TurboSMS недоступний для %s: %s", _mask(phone), e)
+        raise SmsError("Не вдалося надіслати SMS. Спробуй трохи пізніше.")
 
-    client = Client(settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN)
-    return client.verify.v2.services(settings.TWILIO_VERIFY_SERVICE_SID)
+    results = data.get("response_result") or []
+    ok = data.get("response_code") == 0 and results and all(r.get("response_code") == 0 for r in results)
+    if not ok:
+        log.error(
+            "TurboSMS відхилив SMS для %s: %s %s %s",
+            _mask(phone),
+            data.get("response_code"),
+            data.get("response_status"),
+            [(r.get("response_code"), r.get("response_status")) for r in results],
+        )
+        raise SmsError("Не вдалося надіслати SMS. Перевір номер або спробуй пізніше.")
 
 
 def send_code(phone: str, ip: str | None = None) -> None:
     _check_rate_limits(phone, ip)
-    if settings.SMS_BACKEND == "twilio":
-        try:
-            _twilio_verify().verifications.create(to=phone, channel="sms", locale="uk")
-        except Exception:
-            log.exception("Twilio send failed for %s", phone[:-4] + "****")
-            raise SmsError("Не вдалося надіслати SMS. Спробуй трохи пізніше.")
-        PhoneCode.objects.create(phone=phone, ip=ip)
+    code = f"{secrets.randbelow(10 ** settings.OTP_LENGTH):0{settings.OTP_LENGTH}d}"
+    if settings.SMS_BACKEND == "turbosms":
+        _send_turbosms(phone, settings.SMS_TEXT.format(code=code))
     else:
-        code = f"{secrets.randbelow(10 ** settings.OTP_LENGTH):0{settings.OTP_LENGTH}d}"
-        PhoneCode.objects.create(phone=phone, ip=ip, code_hash=make_password(code))
         log.warning("SMS-КОД (тестовий режим) для %s: %s", phone, code)
+    PhoneCode.objects.create(phone=phone, ip=ip, code_hash=make_password(code))
 
 
 def verify_code(phone: str, code: str) -> bool:
@@ -72,17 +104,8 @@ def verify_code(phone: str, code: str) -> bool:
         return False
     entry.attempts += 1
     entry.save(update_fields=["attempts"])
-
-    if settings.SMS_BACKEND == "twilio":
-        try:
-            ok = _twilio_verify().verification_checks.create(to=phone, code=code).status == "approved"
-        except Exception:
-            log.exception("Twilio check failed")
-            ok = False
-    else:
-        ok = check_password(code, entry.code_hash)
-
-    if ok:
+    if check_password(code, entry.code_hash):
         entry.used = True
         entry.save(update_fields=["used"])
-    return ok
+        return True
+    return False

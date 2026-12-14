@@ -123,17 +123,17 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 90
 
 # ---- SMS ----
-# console: код друкується в лог (docker compose logs web) — для тестів без витрат.
-# twilio: справжні SMS через Twilio Verify.
+# console: код друкується в лог (docker compose logs web | findstr SMS) — для тестів без витрат.
+# turbosms: справжні SMS через TurboSMS.
 SMS_BACKEND = os.environ.get("SMS_BACKEND", "console")
-TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "")
-TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "")
-TWILIO_VERIFY_SERVICE_SID = os.environ.get("TWILIO_VERIFY_SERVICE_SID", "")
+TURBOSMS_TOKEN = os.environ.get("TURBOSMS_TOKEN", "")
+TURBOSMS_SENDER = os.environ.get("TURBOSMS_SENDER", "")
+SMS_TEXT = os.environ.get("SMS_TEXT", "Код для входу в Різдвяні квести: {code}")
 # Обмеження, щоб ніхто не спалив баланс SMS.
 SMS_RESEND_SECONDS = 60
 SMS_MAX_PER_PHONE_PER_HOUR = 5
 SMS_MAX_PER_IP_PER_HOUR = 20
-OTP_LENGTH = 4  # для Twilio довжину коду задай і в налаштуваннях Verify Service (Code length)
+OTP_LENGTH = 4
 OTP_MAX_ATTEMPTS = 5
 OTP_TTL_SECONDS = 10 * 60
 

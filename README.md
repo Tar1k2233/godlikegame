@@ -4,7 +4,7 @@
 які відкриваються по черзі. Дитина здає фото або текст, ти перевіряєш, і після
 «Прийняти» відкривається наступне завдання.
 
-Стек: Python 3.13, Django 6.1, PostgreSQL 17, Caddy (автоматичний HTTPS), Docker Compose, Twilio Verify для SMS.
+Стек: Python 3.13, Django 6.1, PostgreSQL 17, Caddy (автоматичний HTTPS), Docker Compose, TurboSMS для SMS.
 
 ## Що де
 | Адреса | Для кого | Що там |
@@ -48,13 +48,16 @@ docker compose logs web | grep SMS
 ```
 Так можна все перевірити без Twilio.
 
-### Справжні SMS через Twilio
-1. Зареєструйся на https://www.twilio.com і поповни баланс.
-2. Console → **Verify → Services → Create new**, назва, напр., «Квести». Скопіюй **Service SID** (`VA...`).
-   У налаштуваннях сервісу постав **Code length = 4**, щоб код був 4-значним, як у тестовому режимі.
-3. У Messaging → Settings → **Geo permissions** дозволь Україну.
-4. У `.env`: `SMS_BACKEND=twilio`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` (з головної сторінки Console),
-   `TWILIO_VERIFY_SERVICE_SID`. Потім `docker compose up -d`.
+### Справжні SMS через TurboSMS
+1. Зареєструйся на https://turbosms.ua і поповни баланс (зараз ~1.29 грн за SMS).
+2. Кабінет → **Відправники** (Senders): додай альфа-ім'я (3–15 латинських літер, напр. `Kvesty`)
+   і дочекайся, поки його активують. Без активного відправника SMS не підуть.
+3. Кабінет → **Налаштування API** → «Способи підключення» → увімкни **HTTP API** і скопіюй токен.
+4. У `.env`: `SMS_BACKEND=turbosms`, `TURBOSMS_TOKEN=<токен>`, `TURBOSMS_SENDER=<альфа-ім'я>`.
+   Потім `docker compose up -d`.
+
+Код (4 цифри) генерує й перевіряє сам сайт; у базі зберігається лише його хеш.
+Якщо SMS не прийшла, причину видно в `docker compose logs web | findstr TurboSMS`.
 
 Захист від спаму: не частіше 1 SMS на хвилину і 5 на годину на номер, 20 на годину з однієї IP,
 5 спроб ввести код.
