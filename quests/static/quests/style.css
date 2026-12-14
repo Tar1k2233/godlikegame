@@ -1,241 +1,280 @@
-/* Затишний різдвяний стиль: ніч за вікном, сніг, гірлянда, теплі картки. */
+/* Дитячий різдвяний стиль: зимове небо, сніжні замети, цукеркові кольори, округлі форми.
+   Шрифти Nunito і Balsamiq Sans (SIL Open Font License) лежать локально в fonts/. */
+@font-face { font-family: "Nunito"; font-weight: 400 900; font-display: swap; src: url("fonts/nunito-cyrillic.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Nunito"; font-weight: 400 900; font-display: swap; src: url("fonts/nunito-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+FEFF, U+FFFD; }
+@font-face { font-family: "Balsamiq Sans"; font-weight: 400; font-display: swap; src: url("fonts/balsamiq-cyrillic-400.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Balsamiq Sans"; font-weight: 400; font-display: swap; src: url("fonts/balsamiq-latin-400.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "Balsamiq Sans"; font-weight: 700; font-display: swap; src: url("fonts/balsamiq-cyrillic-700.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Balsamiq Sans"; font-weight: 700; font-display: swap; src: url("fonts/balsamiq-latin-700.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+
 :root {
-  --night: #0e2a1f;
-  --night-2: #163d2c;
-  --card: #fffaf0;
-  --card-edge: #f1e3c6;
-  --text: #2b1d14;
-  --muted: #7a6656;
-  --red: #c0392b;
-  --red-dark: #96281b;
-  --green: #1f6b45;
-  --gold: #e8b04b;
-  --gold-soft: #f8e3b0;
-  --ok: #1f7a4d;
-  --bad: #b3261e;
-  --serif: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+  --sky-top: #3a7bd5;
+  --sky-bottom: #8fd3ff;
+  --ink: #23324d;
+  --muted: #6b7a99;
+  --card: #ffffff;
+  --red: #ff4d5e;
+  --red-dark: #d92d45;
+  --green: #22b573;
+  --green-dark: #148a55;
+  --yellow: #ffc93c;
+  --orange: #ff8a3d;
+  --purple: #9b6bff;
+  --blue: #3fa9f5;
+  --pink: #ff7eb6;
+  --fun: "Balsamiq Sans", "Comic Sans MS", "Segoe Print", cursive;
+  --round: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 * { box-sizing: border-box; }
-html { background: var(--night); }
+html { background: var(--sky-top); }
 body {
-  margin: 0; min-height: 100vh; color: var(--text);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 17px; line-height: 1.45;
+  margin: 0; min-height: 100vh; color: var(--ink); font-family: var(--round); font-size: 17px; line-height: 1.5;
+  background: linear-gradient(180deg, var(--sky-top) 0%, #5aa6ec 45%, var(--sky-bottom) 100%) fixed;
+}
+/* Сніжні замети внизу сторінки */
+body::after {
+  content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 110px; z-index: 0; pointer-events: none;
   background:
-    radial-gradient(ellipse at 50% 120%, rgba(232, 140, 50, .35), transparent 60%),
-    radial-gradient(ellipse at 20% 0%, rgba(255, 255, 255, .06), transparent 50%),
-    linear-gradient(180deg, var(--night) 0%, var(--night-2) 100%);
-  background-attachment: fixed;
+    radial-gradient(120px 60px at 10% 100%, #fff 98%, transparent 100%),
+    radial-gradient(180px 80px at 35% 105%, #fff 98%, transparent 100%),
+    radial-gradient(160px 70px at 65% 100%, #fff 98%, transparent 100%),
+    radial-gradient(200px 85px at 92% 105%, #fff 98%, transparent 100%);
+  opacity: .95;
 }
 
 /* ---------- Сніг ---------- */
 .snow, .snow::before, .snow::after {
   position: fixed; inset: -200px 0 0 0; pointer-events: none; z-index: 0;
   background-image:
-    radial-gradient(3px 3px at 20px 30px, #fff 50%, transparent 51%),
-    radial-gradient(2px 2px at 80px 120px, #fff 50%, transparent 51%),
-    radial-gradient(4px 4px at 150px 60px, rgba(255,255,255,.9) 50%, transparent 51%),
-    radial-gradient(2px 2px at 200px 170px, #fff 50%, transparent 51%),
-    radial-gradient(3px 3px at 260px 90px, rgba(255,255,255,.8) 50%, transparent 51%);
-  background-size: 300px 200px;
-  animation: snow 18s linear infinite;
-  opacity: .7;
+    radial-gradient(4px 4px at 20px 30px, #fff 50%, transparent 51%),
+    radial-gradient(3px 3px at 80px 120px, #fff 50%, transparent 51%),
+    radial-gradient(5px 5px at 150px 60px, #fff 50%, transparent 51%),
+    radial-gradient(3px 3px at 200px 170px, #fff 50%, transparent 51%),
+    radial-gradient(4px 4px at 260px 90px, #fff 50%, transparent 51%);
+  background-size: 300px 200px; animation: snow 16s linear infinite; opacity: .85;
 }
-.snow::before { content: ""; background-size: 220px 260px; animation-duration: 26s; opacity: .5; }
-.snow::after  { content: ""; background-size: 400px 300px; animation-duration: 12s; opacity: .35; filter: blur(1px); }
+.snow::before { content: ""; background-size: 220px 260px; animation-duration: 24s; opacity: .6; }
+.snow::after  { content: ""; background-size: 400px 300px; animation-duration: 11s; opacity: .45; }
 @keyframes snow { from { transform: translateY(0); } to { transform: translateY(200px); } }
-@media (prefers-reduced-motion: reduce) { .snow, .snow::before, .snow::after { animation: none; } .bulb { animation: none !important; } }
 
 /* ---------- Гірлянда ---------- */
-.garland { position: relative; z-index: 2; height: 34px; overflow: hidden; }
+.garland { position: relative; z-index: 2; height: 36px; overflow: hidden; }
 .garland::before {
   content: ""; position: absolute; left: -5%; right: -5%; top: -22px; height: 40px;
-  border-bottom: 2px solid #3b2a1a; border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  border-bottom: 3px solid #1f5f3a; border-radius: 0 0 50% 50% / 0 0 100% 100%;
 }
 .garland .bulbs { display: flex; justify-content: space-around; padding: 0 8px; }
-.bulb {
-  width: 12px; height: 18px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; margin-top: 10px;
-  position: relative; animation: glow 2.4s ease-in-out infinite;
-}
-.bulb::before { content: ""; position: absolute; top: -5px; left: 3px; width: 6px; height: 6px; background: #3b2a1a; border-radius: 2px; }
-.bulb:nth-child(4n+1) { background: #ff5a4e; color: #ff5a4e; }
-.bulb:nth-child(4n+2) { background: #ffd34e; color: #ffd34e; animation-delay: .6s; }
-.bulb:nth-child(4n+3) { background: #4ee07a; color: #4ee07a; animation-delay: 1.2s; }
-.bulb:nth-child(4n+4) { background: #5ab4ff; color: #5ab4ff; animation-delay: 1.8s; }
-.bulb:nth-child(odd) { margin-top: 14px; }
-@keyframes glow { 0%, 100% { box-shadow: 0 0 10px 2px currentColor; opacity: 1; } 50% { box-shadow: 0 0 2px 0 currentColor; opacity: .55; } }
+.bulb { width: 14px; height: 20px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; margin-top: 10px; position: relative; animation: glow 2.2s ease-in-out infinite; }
+.bulb::before { content: ""; position: absolute; top: -5px; left: 4px; width: 6px; height: 6px; background: #1f5f3a; border-radius: 2px; }
+.bulb:nth-child(5n+1) { background: var(--red); color: var(--red); }
+.bulb:nth-child(5n+2) { background: var(--yellow); color: var(--yellow); animation-delay: .4s; }
+.bulb:nth-child(5n+3) { background: var(--green); color: var(--green); animation-delay: .8s; }
+.bulb:nth-child(5n+4) { background: var(--pink); color: var(--pink); animation-delay: 1.2s; }
+.bulb:nth-child(5n+5) { background: var(--purple); color: var(--purple); animation-delay: 1.6s; }
+.bulb:nth-child(odd) { margin-top: 15px; }
+@keyframes glow { 0%, 100% { box-shadow: 0 0 12px 3px currentColor; opacity: 1; } 50% { box-shadow: 0 0 2px 0 currentColor; opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .snow, .snow::before, .snow::after, .bulb, .tree { animation: none !important; } }
 
 /* ---------- Розмітка ---------- */
-main { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; padding: 8px 16px 48px; }
+main { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; padding: 8px 16px 120px; }
 a { color: inherit; }
-h1, h2, .logo { font-family: var(--serif); }
-h1 { font-size: 1.8rem; margin: .4rem 0 1rem; color: var(--gold-soft); text-shadow: 0 2px 8px rgba(0,0,0,.35); }
+h1, h2, .logo, .num, .place, .medal + .avatar + .name { font-family: var(--fun); }
+h1 { font-size: 2.1rem; line-height: 1.15; margin: .3rem 0 .6rem; color: #fff; text-shadow: 0 3px 0 rgba(20, 60, 120, .35); }
 .card h1 { color: var(--red-dark); text-shadow: none; }
-h2 { font-size: 1.25rem; margin: 0; color: var(--red-dark); }
-.back { color: var(--gold-soft); font-size: .95rem; text-decoration: none; opacity: .9; }
-.back:hover { text-decoration: underline; }
-.page-intro { color: #e9dcc4; margin-top: -6px; }
+h2 { font-size: 1.35rem; line-height: 1.2; margin: 0; color: var(--ink); }
+.back {
+  display: inline-block; color: var(--ink); background: rgba(255,255,255,.85); padding: 4px 14px; border-radius: 99px;
+  font-weight: 700; font-size: .95rem; text-decoration: none; box-shadow: 0 3px 0 rgba(20,60,120,.2);
+}
+.page-intro { color: #fff; font-weight: 600; margin-top: 0; text-shadow: 0 1px 2px rgba(20,60,120,.4); }
 
 header {
   display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
-  margin: 6px 0 22px; padding: 10px 14px; border-radius: 16px;
-  background: linear-gradient(180deg, var(--red) 0%, var(--red-dark) 100%);
-  box-shadow: 0 6px 18px rgba(0,0,0,.35), inset 0 0 0 2px rgba(232,176,75,.55);
-  color: #fff;
+  margin: 6px 0 22px; padding: 10px 18px; border-radius: 28px; color: #fff;
+  background: var(--red);
+  border: 5px solid transparent;
+  background-image: linear-gradient(var(--red), var(--red)),
+    repeating-linear-gradient(-45deg, #fff 0 10px, var(--red-dark) 10px 20px);
+  background-origin: border-box; background-clip: padding-box, border-box;
+  box-shadow: 0 6px 0 rgba(150, 20, 40, .35);
 }
-header .logo { font-weight: 700; font-size: 1.35rem; text-decoration: none; color: #fff; letter-spacing: .3px; }
-header nav { display: flex; gap: 14px; align-items: center; font-size: .92rem; flex-wrap: wrap; }
-header nav a { text-decoration: none; color: #fff3dc; }
-header nav a:hover, header nav a.active { color: #fff; text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 4px; }
+header .logo { font-weight: 700; font-size: 1.45rem; text-decoration: none; color: #fff; }
+header nav { display: flex; gap: 6px; align-items: center; font-size: .95rem; flex-wrap: wrap; font-weight: 700; }
+header nav a { text-decoration: none; color: #fff; padding: 4px 12px; border-radius: 99px; }
+header nav a:hover { background: rgba(255,255,255,.18); }
+header nav a.active { background: #fff; color: var(--red-dark); }
 header form { display: inline; }
-.linkbtn { background: none; border: 0; padding: 0; margin: 0; font: inherit; line-height: inherit; vertical-align: baseline; color: #f5d9d5; cursor: pointer; text-decoration: underline; }
-.who { color: var(--gold-soft); }
+.linkbtn { background: none; border: 0; padding: 4px 8px; margin: 0; font: inherit; line-height: inherit; color: #ffe3e6; cursor: pointer; text-decoration: underline; }
+.who { color: var(--yellow); padding: 0 4px; }
 
 /* ---------- Картки ---------- */
 .card {
-  position: relative; background: var(--card); border-radius: 18px; padding: 16px 18px; margin-bottom: 14px;
-  box-shadow: 0 8px 22px rgba(0,0,0,.28); border: 1px solid var(--card-edge);
+  position: relative; background: var(--card); border-radius: 28px; padding: 18px 20px; margin-bottom: 16px;
+  box-shadow: 0 6px 0 rgba(20, 60, 120, .18), 0 12px 24px rgba(20, 60, 120, .15);
 }
 a.card { display: block; text-decoration: none; transition: transform .15s ease, box-shadow .15s ease; }
-a.card:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(0,0,0,.35); }
-.card.quest { padding-top: 20px; padding-right: 22px; overflow: hidden; }
-.card.quest::before { /* стрічка-подарунок у кутку */
-  content: ""; position: absolute; top: 12px; right: -34px; width: 120px; height: 14px; transform: rotate(45deg);
-  background: linear-gradient(180deg, #d9483a, var(--red-dark)); box-shadow: 0 1px 3px rgba(0,0,0,.25);
-}
-.card.quest .row { padding-right: 26px; }
+a.card:hover { transform: translateY(-4px) rotate(-.4deg); box-shadow: 0 10px 0 rgba(20, 60, 120, .18), 0 18px 30px rgba(20, 60, 120, .2); }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.muted { color: var(--muted); font-size: .92rem; }
+.muted { color: var(--muted); font-size: .95rem; }
 .pre { white-space: pre-line; }
 .center { text-align: center; }
 
-.card.task, a.card.task { display: flex; gap: 12px; align-items: center; }
-.task .num {
-  flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
-  font-family: var(--serif); font-weight: 700; color: #fff; background: var(--green); box-shadow: inset 0 0 0 2px rgba(255,255,255,.35);
-}
-.task.approved .num { background: var(--gold); color: var(--text); }
-.task.pending .num { background: #8a6d3b; }
-.task.rejected .num { background: var(--red); }
-.task.locked { opacity: .6; }
-.task.locked .num { background: #9b8f82; }
-.task strong { display: block; }
-
-.finished-banner {
-  text-align: center; font-family: var(--serif); font-size: 1.35rem; font-weight: 700; color: var(--red-dark);
-  background: linear-gradient(180deg, #fff6dd, #ffe9b3); border: 2px solid var(--gold);
-}
-
-/* ---------- Прогрес ---------- */
-.bar { height: 10px; border-radius: 99px; background: #eadcc0; margin-top: 12px; overflow: hidden; }
-.bar > div { height: 100%; border-radius: 99px;
-  background: repeating-linear-gradient(-45deg, var(--red) 0 10px, #fff 10px 16px); }
-
-/* ---------- Учасники ---------- */
-.people { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
-.people .label { font-size: .85rem; color: var(--muted); margin-right: 2px; }
-.avatar {
-  width: 32px; height: 32px; border-radius: 50%; display: inline-grid; place-items: center; flex: none;
-  color: #fff; font-weight: 700; font-size: .9rem; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25);
-}
-.avatar.big { width: 44px; height: 44px; font-size: 1.15rem; }
-.avatars { display: flex; }
-.avatars .avatar + .avatar { margin-left: -8px; }
-.people-list { display: grid; gap: 8px; }
-.person { display: flex; align-items: center; gap: 10px; }
-.person .grow { flex: 1; min-width: 0; }
-.mini-bar { height: 6px; border-radius: 99px; background: #eadcc0; margin-top: 4px; overflow: hidden; }
-.mini-bar > div { height: 100%; background: var(--green); }
-
-/* ---------- Рейтинг ---------- */
-.podium { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; align-items: end; margin-bottom: 14px; }
-.podium .step { text-align: center; border-radius: 16px 16px 6px 6px; padding: 12px 6px; background: var(--card); border: 1px solid var(--card-edge); box-shadow: 0 8px 20px rgba(0,0,0,.28); }
-.podium .step.p1 { padding-top: 22px; padding-bottom: 26px; background: linear-gradient(180deg, #fff6dd, #ffe7a8); border-color: var(--gold); }
-.podium .medal { font-size: 1.8rem; }
-.podium .name { font-weight: 700; font-family: var(--serif); margin-top: 4px; }
-.podium .avatar { margin: 4px auto 0; }
-.rating-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px dashed var(--card-edge); }
-.rating-row:first-child { border-top: 0; }
-.rating-row .place { width: 34px; text-align: center; font-family: var(--serif); font-weight: 700; color: var(--muted); font-size: 1.1rem; }
-.rating-row .name { flex: 1; font-weight: 600; }
-.rating-row .score { white-space: nowrap; }
-.rating-row.me { background: #fff1cf; border-radius: 12px; padding-left: 6px; padding-right: 6px; }
-
-/* ---------- Форми й кнопки ---------- */
-.btn {
-  display: inline-flex; justify-content: center; align-items: center; gap: 6px; border: 0; border-radius: 14px;
-  padding: 11px 18px; font: inherit; font-weight: 700; color: #fff; cursor: pointer; text-decoration: none;
-  background: linear-gradient(180deg, var(--red) 0%, var(--red-dark) 100%);
-  box-shadow: 0 3px 0 #6e1c12, inset 0 0 0 2px rgba(232,176,75,.45);
-}
-.btn:hover { filter: brightness(1.07); }
-.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #6e1c12; }
-.btn.green { background: linear-gradient(180deg, #24844f, var(--green)); box-shadow: 0 3px 0 #124029, inset 0 0 0 2px rgba(232,176,75,.45); }
-.btn.secondary { background: #fff; color: var(--text); box-shadow: 0 2px 0 #d8c7a5, inset 0 0 0 1px #d8c7a5; font-weight: 600; }
-.btn.wide { width: 100%; }
-.btn:disabled { opacity: .55; }
-input[type=text], input[type=tel], textarea {
-  width: 100%; border: 1px solid #dcc9a6; border-radius: 12px; padding: 11px 13px; font: inherit; background: #fff;
-}
-input:focus, textarea:focus { outline: 3px solid rgba(232,176,75,.5); border-color: var(--gold); }
-textarea { min-height: 110px; }
-input[type=file] { font: inherit; }
-label { display: block; font-weight: 700; margin: 8px 0 6px; }
-form > * + * { margin-top: 10px; }
-.error { color: var(--bad); }
-.note { background: #fde8e6; color: #7f1d1d; border-radius: 12px; padding: 10px 12px; border: 1px solid #f5c2bd; }
-.msg { border-radius: 14px; padding: 11px 14px; margin-bottom: 14px; background: #e3f4e8; color: #14532d; border: 1px solid #bfe3c9; box-shadow: 0 6px 18px rgba(0,0,0,.2); }
-.msg.error { background: #fde8e6; color: #7f1d1d; border-color: #f5c2bd; }
-.photos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-.photos img { width: 100%; border-radius: 12px; display: block; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
-.actions { display: flex; gap: 8px; }
-.actions .btn { flex: 1; }
-.badge { background: var(--gold); color: var(--text); border-radius: 99px; padding: 0 7px; font-size: .78rem; font-weight: 700; }
-.answer { background: #f6efe0; border-radius: 12px; padding: 10px 12px; }
-
-/* ---------- Сторінка входу ---------- */
-.login-hero { text-align: center; margin: 40px 0 18px; }
-.login-hero .tree { font-size: 3.4rem; filter: drop-shadow(0 0 18px rgba(255, 211, 78, .45)); }
-.login-hero h1 { font-size: 2.2rem; margin: 6px 0 4px; }
-.login-hero p { color: #e9dcc4; margin: 0; }
-
-footer { text-align: center; color: rgba(233,220,196,.6); font-size: .85rem; margin-top: 28px; }
-
-/* ---------- Нагороди ---------- */
-.reward-line { margin: 8px 0 0; color: var(--green); font-size: .95rem; }
-.reward-card { display: flex; gap: 14px; align-items: center; border: 2px dashed var(--gold); }
-.reward-card img { width: 96px; height: 96px; object-fit: cover; border-radius: 14px; flex: none; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
-.reward-card.earned { border-style: solid; background: linear-gradient(180deg, #fff6dd, #ffe7a8); }
-.reward-card.earned img { width: 120px; height: 120px; }
-.reward-emoji { font-size: 3rem; width: 96px; text-align: center; flex: none; }
-.rewards-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-.rewards-grid .card { margin: 0; text-align: center; }
-.reward-tile img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; display: block; margin-bottom: 8px; }
-.reward-tile .reward-emoji { width: auto; margin: 10px 0; }
-.reward-tile h2 { font-size: 1.05rem; }
-.reward-tile.earned { background: linear-gradient(180deg, #fff6dd, #ffe7a8); border: 2px solid var(--gold); }
-.reward-tile.locked-reward img, .reward-tile.locked-reward .reward-emoji { filter: grayscale(1) blur(1px); opacity: .6; }
-.reward-tile .ribbon { margin-top: 6px; font-weight: 700; color: var(--green); }
-@media (max-width: 420px) { .rewards-grid { grid-template-columns: 1fr 1fr; gap: 8px; } }
-
-/* ---------- Заставка нагороди в картці квесту ---------- */
-.card.quest.has-cover { padding-top: 0; }
-.card.quest .cover { position: relative; margin: 0 -22px 14px -18px; height: 170px; overflow: hidden; border-radius: 18px 18px 0 0; }
-.card.quest .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.card.quest .cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(0,0,0,.55)); }
-.card.quest .cover-label {
-  position: absolute; left: 14px; bottom: 10px; z-index: 1; color: #fff; font-weight: 700; font-family: var(--serif);
-  font-size: 1.05rem; text-shadow: 0 1px 4px rgba(0,0,0,.6);
-}
-.card.quest.has-cover::before { z-index: 2; }
-
-/* ---------- Плитки квестів: дві колонки, на вузьких телефонах одна ---------- */
-.quest-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+/* ---------- Плитки квестів ---------- */
+.quest-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
 .quest-grid > .card { margin: 0; display: flex; flex-direction: column; }
 .quest-grid > .card .bar { margin-top: auto; }
 .quest-grid > .card .muted.pre { margin-bottom: 12px; }
 @media (min-width: 560px) {
   main:has(.quest-grid) { max-width: 900px; }
   .quest-grid { grid-template-columns: 1fr 1fr; }
-  .quest-grid .card.quest .cover { height: 150px; }
   .quest-grid .people .muted { flex-basis: 100%; }
 }
+.card.quest { overflow: hidden; }
+.quest-grid > .card:nth-child(4n+1) { border-top: 8px solid var(--red); }
+.quest-grid > .card:nth-child(4n+2) { border-top: 8px solid var(--green); }
+.quest-grid > .card:nth-child(4n+3) { border-top: 8px solid var(--purple); }
+.quest-grid > .card:nth-child(4n+4) { border-top: 8px solid var(--orange); }
+.card.quest .row h2 { font-size: 1.4rem; }
+.card.quest .row .muted { flex: none; font-weight: 800; background: #eef5ff; color: var(--ink); padding: 2px 10px; border-radius: 99px; }
+
+/* Заставка нагороди: фото по центру на святковому тлі */
+.card.quest.has-cover { padding-top: 0; }
+.card.quest .cover {
+  position: relative; margin: 0 -20px 14px; padding: 18px 12px 14px; text-align: center;
+  background:
+    radial-gradient(circle at 15% 25%, rgba(255,255,255,.35) 0 6px, transparent 7px),
+    radial-gradient(circle at 85% 20%, rgba(255,255,255,.35) 0 5px, transparent 6px),
+    radial-gradient(circle at 75% 75%, rgba(255,255,255,.3) 0 7px, transparent 8px),
+    radial-gradient(circle at 25% 80%, rgba(255,255,255,.3) 0 4px, transparent 5px),
+    linear-gradient(135deg, #ffe08a, #ffb3c7);
+}
+.quest-grid > .card:nth-child(4n+2) .cover { background-color: transparent; background-image:
+    radial-gradient(circle at 15% 25%, rgba(255,255,255,.35) 0 6px, transparent 7px),
+    radial-gradient(circle at 85% 20%, rgba(255,255,255,.35) 0 5px, transparent 6px),
+    radial-gradient(circle at 75% 75%, rgba(255,255,255,.3) 0 7px, transparent 8px),
+    linear-gradient(135deg, #b8f5c9, #8fd3ff); }
+.quest-grid > .card:nth-child(4n+3) .cover { background-image:
+    radial-gradient(circle at 15% 25%, rgba(255,255,255,.35) 0 6px, transparent 7px),
+    radial-gradient(circle at 85% 20%, rgba(255,255,255,.35) 0 5px, transparent 6px),
+    radial-gradient(circle at 75% 75%, rgba(255,255,255,.3) 0 7px, transparent 8px),
+    linear-gradient(135deg, #d9c8ff, #ffc2e0); }
+.card.quest .cover img {
+  display: block; margin: 0 auto; width: 132px; height: 132px; object-fit: cover; object-position: center;
+  border-radius: 26px; border: 5px solid #fff; transform: rotate(-3deg);
+  box-shadow: 0 6px 14px rgba(0,0,0,.18);
+}
+.card.quest .cover-label {
+  display: inline-block; margin-top: 10px; background: #fff; color: var(--red-dark); font-family: var(--fun); font-weight: 700;
+  padding: 3px 14px; border-radius: 99px; box-shadow: 0 3px 0 rgba(0,0,0,.08);
+}
+
+/* ---------- Завдання ---------- */
+.card.task, a.card.task { display: flex; gap: 14px; align-items: center; }
+.task .num {
+  flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
+  font-weight: 700; font-size: 1.3rem; color: #fff; background: var(--blue); box-shadow: 0 4px 0 rgba(0,0,0,.12);
+}
+.task.approved .num { background: var(--yellow); color: #7a4b00; }
+.task.pending .num { background: var(--orange); }
+.task.rejected .num { background: var(--red); }
+.task.locked { opacity: .7; background: #eaf2fb; box-shadow: none; border: 3px dashed #b9cfe8; }
+.task.locked .num { background: #b9cfe8; }
+.task strong { display: block; font-size: 1.08rem; }
+
+.finished-banner {
+  text-align: center; font-family: var(--fun); font-size: 1.5rem; font-weight: 700; color: var(--red-dark);
+  background: linear-gradient(135deg, #fff3b0, #ffd1dc); border: 4px solid var(--yellow);
+}
+
+/* ---------- Прогрес ---------- */
+.bar { height: 14px; border-radius: 99px; background: #e8eef8; margin-top: 12px; overflow: hidden; }
+.bar > div { height: 100%; border-radius: 99px; background: repeating-linear-gradient(-45deg, var(--red) 0 10px, #fff 10px 18px); }
+
+/* ---------- Учасники ---------- */
+.people { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+.people .label { font-size: .9rem; color: var(--muted); font-weight: 700; margin-right: 2px; }
+.avatar {
+  width: 34px; height: 34px; border-radius: 50%; display: inline-grid; place-items: center; flex: none;
+  color: #fff; font-weight: 800; font-size: .95rem; border: 3px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,.2);
+}
+.avatar.big { width: 52px; height: 52px; font-size: 1.3rem; }
+.avatars { display: flex; }
+.avatars .avatar + .avatar { margin-left: -9px; }
+.people-list { display: grid; gap: 10px; }
+.person { display: flex; align-items: center; gap: 10px; }
+.person .grow { flex: 1; min-width: 0; font-weight: 700; }
+.mini-bar { height: 8px; border-radius: 99px; background: #e8eef8; margin-top: 4px; overflow: hidden; }
+.mini-bar > div { height: 100%; background: var(--green); border-radius: 99px; }
+
+/* ---------- Рейтинг ---------- */
+.podium { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; align-items: end; margin-bottom: 16px; }
+.podium .step { text-align: center; border-radius: 26px 26px 12px 12px; padding: 14px 6px; background: #fff; box-shadow: 0 6px 0 rgba(20,60,120,.18); }
+.podium .step.p1 { padding-top: 24px; padding-bottom: 30px; background: linear-gradient(180deg, #fff6c2, #ffd76a); }
+.podium .medal { font-size: 2.2rem; }
+.podium .name { font-weight: 700; font-family: var(--fun); font-size: 1.1rem; margin-top: 4px; }
+.podium .avatar { margin: 4px auto 0; }
+.rating-row { display: flex; align-items: center; gap: 12px; padding: 10px 6px; border-top: 2px dotted #dbe6f5; }
+.rating-row:first-child { border-top: 0; }
+.rating-row .place { width: 36px; text-align: center; font-weight: 700; color: var(--muted); font-size: 1.3rem; }
+.rating-row .name { flex: 1; font-weight: 800; }
+.rating-row .score { white-space: nowrap; font-weight: 700; }
+.rating-row.me { background: #fff6c2; border-radius: 18px; }
+
+/* ---------- Форми й кнопки ---------- */
+.btn {
+  display: inline-flex; justify-content: center; align-items: center; gap: 6px; border: 0; border-radius: 99px;
+  padding: 13px 24px; font: inherit; font-family: var(--fun); font-size: 1.1rem; font-weight: 700; color: #fff; cursor: pointer;
+  text-decoration: none; background: var(--red); box-shadow: 0 5px 0 var(--red-dark); transition: transform .08s;
+}
+.btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--red-dark); }
+.btn.green { background: var(--green); box-shadow: 0 5px 0 var(--green-dark); }
+.btn.green:active { box-shadow: 0 1px 0 var(--green-dark); }
+.btn.secondary { background: #fff; color: var(--ink); box-shadow: 0 5px 0 #c9d6ea, inset 0 0 0 3px #c9d6ea; }
+.btn.wide { width: 100%; }
+.btn:disabled { opacity: .55; }
+input[type=text], input[type=tel], textarea {
+  width: 100%; border: 3px solid #d4e2f4; border-radius: 18px; padding: 12px 16px; font: inherit; font-size: 1.1rem; background: #f7fbff;
+}
+input:focus, textarea:focus { outline: none; border-color: var(--blue); background: #fff; box-shadow: 0 0 0 4px rgba(63,169,245,.2); }
+textarea { min-height: 110px; }
+input[type=file] { font: inherit; }
+label { display: block; font-weight: 800; margin: 8px 0 6px; font-size: 1.05rem; }
+form > * + * { margin-top: 12px; }
+.error { color: var(--red-dark); font-weight: 700; }
+.note { background: #ffe5e9; color: #9b1b30; border-radius: 18px; padding: 12px 14px; font-weight: 600; }
+.msg { border-radius: 20px; padding: 12px 16px; margin-bottom: 16px; background: #dcfce7; color: #0f5132; font-weight: 700; box-shadow: 0 4px 0 rgba(20,60,120,.15); }
+.msg.error { background: #ffe5e9; color: #9b1b30; }
+.photos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.photos img { width: 100%; border-radius: 18px; display: block; border: 4px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,.15); }
+.actions { display: flex; gap: 10px; }
+.actions .btn { flex: 1; }
+.badge { background: var(--yellow); color: #5a3a00; border-radius: 99px; padding: 0 8px; font-size: .8rem; font-weight: 800; }
+header nav a.active .badge { background: var(--red); color: #fff; }
+.answer { background: #f2f7fd; border-radius: 16px; padding: 10px 14px; }
+
+/* ---------- Вхід ---------- */
+.login-hero { text-align: center; margin: 36px 0 18px; }
+.login-hero .tree { font-size: 4rem; display: inline-block; animation: bounce 2.4s ease-in-out infinite; filter: drop-shadow(0 6px 0 rgba(20,60,120,.2)); }
+@keyframes bounce { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-10px) rotate(3deg); } }
+.login-hero h1 { font-size: 2.5rem; margin: 6px 0 4px; }
+.login-hero p { color: #fff; font-weight: 700; margin: 0; }
+
+footer { text-align: center; color: var(--ink); font-weight: 700; font-size: .9rem; margin-top: 28px; position: relative; z-index: 1; }
+
+/* ---------- Нагороди ---------- */
+.reward-line { margin: 8px 0 0; color: var(--green-dark); font-weight: 700; }
+.reward-card { display: flex; gap: 16px; align-items: center; border: 4px dashed var(--yellow); }
+.reward-card img { width: 100px; height: 100px; object-fit: cover; border-radius: 22px; flex: none; border: 4px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,.18); transform: rotate(-3deg); }
+.reward-card.earned { border-style: solid; background: linear-gradient(135deg, #fff3b0, #ffd1dc); }
+.reward-card.earned img { width: 124px; height: 124px; }
+.reward-emoji { font-size: 3.2rem; width: 100px; text-align: center; flex: none; }
+.rewards-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.rewards-grid .card { margin: 0; text-align: center; }
+.reward-tile img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 22px; display: block; margin-bottom: 10px; border: 4px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,.12); }
+.reward-tile .reward-emoji { width: auto; margin: 10px 0; }
+.reward-tile h2 { font-size: 1.15rem; }
+.reward-tile.earned { background: linear-gradient(135deg, #fff3b0, #ffd1dc); }
+.reward-tile.locked-reward img, .reward-tile.locked-reward .reward-emoji { filter: grayscale(1); opacity: .55; }
+.reward-tile .ribbon { display: inline-block; margin-top: 8px; font-weight: 800; color: #fff; background: var(--green); padding: 2px 12px; border-radius: 99px; }
+@media (max-width: 420px) { .rewards-grid { gap: 10px; } }
