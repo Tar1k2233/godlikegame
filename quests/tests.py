@@ -360,3 +360,46 @@ class GuestTests(TestCase):
     def test_external_next_ignored(self):
         self.client.get(reverse("login") + "?next=https://evil.example.com/")
         self.assertNotIn("login_next", self.client.session)
+
+
+class TwilioTests(TestCase):
+    def _resp(self, body):
+        import json
+        from unittest import mock
+
+        r = mock.MagicMock()
+        r.__enter__.return_value = r
+        r.read.return_value = json.dumps(body).encode()
+        return r
+
+    @override_settings(SMS_BACKEND="twilio", TWILIO_ACCOUNT_SID="AC1", TWILIO_AUTH_TOKEN="tok", TWILIO_VERIFY_SERVICE_SID="VA1")
+    def test_send_and_check(self):
+        import base64
+        import urllib.parse
+        from unittest import mock
+
+        with mock.patch("urllib.request.urlopen", side_effect=[
+            self._resp({"status": "pending"}),
+            self._resp({"status": "pending"}),
+            self._resp({"status": "approved"}),
+        ]) as m:
+            r = self.client.post(reverse("login"), {"phone": "0671234567"})
+            self.assertRedirects(r, reverse("login_code"))
+            req = m.call_args_list[0].args[0]
+            self.assertEqual(req.full_url, "https://verify.twilio.com/v2/Services/VA1/Verifications")
+            self.assertEqual(req.get_header("Authorization"), "Basic " + base64.b64encode(b"AC1:tok").decode())
+            self.assertEqual(urllib.parse.parse_qs(req.data.decode())["To"], ["+380671234567"])
+
+            r = self.client.post(reverse("login_code"), {"code": "1111"})
+            self.assertContains(r, "неправильний")
+            r = self.client.post(reverse("login_code"), {"code": "2222"})
+            self.assertRedirects(r, reverse("welcome"), fetch_redirect_response=False)
+            check = m.call_args_list[2].args[0]
+            self.assertTrue(check.full_url.endswith("/VerificationCheck"))
+            self.assertEqual(urllib.parse.parse_qs(check.data.decode())["Code"], ["2222"])
+
+    @override_settings(SMS_BACKEND="twilio", TWILIO_ACCOUNT_SID="", TWILIO_AUTH_TOKEN="", TWILIO_VERIFY_SERVICE_SID="")
+    def test_missing_keys(self):
+        with self.assertLogs("quests.sms", level="ERROR"):
+            r = self.client.post(reverse("login"), {"phone": "0671234567"})
+        self.assertContains(r, "Не вдалося надіслати SMS")

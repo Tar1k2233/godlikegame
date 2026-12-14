@@ -46,7 +46,7 @@
 ```bash
 docker compose logs web | grep SMS
 ```
-Так можна все перевірити без TurboSMS.
+Так можна все перевірити без витрат на SMS.
 
 ### Справжні SMS через TurboSMS
 1. Зареєструйся на https://turbosms.ua і поповни баланс (зараз ~1.29 грн за SMS).
@@ -58,6 +58,15 @@ docker compose logs web | grep SMS
 
 Код (4 цифри) генерує й перевіряє сам сайт; у базі зберігається лише його хеш.
 Якщо SMS не прийшла, причину видно в `docker compose logs web | findstr TurboSMS`.
+
+### Справжні SMS через Twilio
+1. Зареєструйся на https://www.twilio.com і поповни баланс.
+2. Console → **Verify → Services → Create new**: назва «Kvesty», **Code length = 4**. Скопіюй **Service SID** (`VA...`).
+3. Console → Messaging → Settings → **Geo permissions**: дозволь Україну.
+4. У `.env`: `SMS_BACKEND=twilio`, `TWILIO_ACCOUNT_SID` і `TWILIO_AUTH_TOKEN` (головна сторінка Console),
+   `TWILIO_VERIFY_SERVICE_SID=VA...`. Потім `docker compose up -d`.
+
+Помилки Twilio видно в `docker compose logs web | grep Twilio`.
 
 Захист від спаму: не частіше 1 SMS на хвилину і 5 на годину на номер, 20 на годину з однієї IP,
 5 спроб ввести код.
@@ -94,7 +103,7 @@ python manage.py runserver
 - `quests/models.py`: користувач (вхід за телефоном), квест, завдання, здача, фото, журнал SMS-кодів.
 - `quests/progress.py`: завдання відкрите, лише коли всі попередні прийняті. Перевірка йде на сервері,
   тож обійти її з браузера не вийде.
-- `quests/sms.py`: надсилання й перевірка кодів (console / TurboSMS) і обмеження частоти.
+- `quests/sms.py`: надсилання й перевірка кодів (console / TurboSMS / Twilio Verify) і обмеження частоти.
 - `quests/images.py`: фото перевіряються, повертаються за орієнтацією, зменшуються до 1600 px
   і зберігаються без метаданих (GPS тощо).
 - Фото приватні: їх бачить лише дитина-автор і адмін (`/media/...` перевіряє доступ).
