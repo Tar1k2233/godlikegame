@@ -171,3 +171,41 @@ class QuestFlowTests(TestCase):
         self.assertEqual(self.client.get(reverse("admin:quests_quest_change", args=[self.quest.pk])).status_code, 200)
         sub = Submission.objects.get()
         self.assertEqual(self.client.get(reverse("admin:quests_submission_change", args=[sub.pk])).status_code, 200)
+
+
+@override_settings(MEDIA_ROOT=TMP_MEDIA)
+class SocialTests(TestCase):
+    def setUp(self):
+        self.q = Quest.objects.create(title="Зима", is_published=True)
+        self.t1 = Task.objects.create(quest=self.q, position=1, title="A")
+        self.t2 = Task.objects.create(quest=self.q, position=2, title="B")
+        self.ola = User.objects.create_user("+380670000001", name="Оля")
+        self.petro = User.objects.create_user("+380670000002", name="Петро")
+        self.idle = User.objects.create_user("+380670000003", name="Іра")
+        self.admin = User.objects.create_user("+380670000009", name="Тарас", is_staff=True)
+        for t in (self.t1, self.t2):
+            Submission.objects.create(task=t, child=self.ola, status="approved")
+        Submission.objects.create(task=self.t1, child=self.petro, status="pending")
+
+    def test_participants_shown_on_quest(self):
+        self.client.force_login(self.idle)
+        r = self.client.get(reverse("quest_detail", args=[self.q.pk]))
+        self.assertContains(r, "Хто проходить")
+        self.assertContains(r, "Оля")
+        self.assertContains(r, "Петро")
+        self.assertNotContains(r, "+38067")  # телефони інших дітей не показуємо
+        r = self.client.get(reverse("quest_list"))
+        self.assertContains(r, "Проходять")
+
+    def test_rating_order(self):
+        from .progress import rating
+
+        rows = rating()
+        self.assertEqual([r.name for r in rows], ["Оля", "Іра", "Петро"])
+        self.assertEqual((rows[0].stars, rows[0].trophies, rows[0].place), (2, 1, 1))
+        self.assertEqual(rows[1].place, rows[2].place)  # нічия
+        self.assertNotIn("Тарас", [r.name for r in rows])
+        self.client.force_login(self.petro)
+        r = self.client.get(reverse("rating"))
+        self.assertContains(r, "🥇")
+        self.assertContains(r, "(ти)")

@@ -1,11 +1,15 @@
 {% extends "quests/base.html" %}
 {% block content %}
-<h1 class="center" style="margin-top:48px">🏔️ Квести</h1>
+<div class="login-hero">
+  <div class="tree">🎄</div>
+  <h1>Різдвяні квести</h1>
+  <p>Завдання, подарунки і зимові пригоди</p>
+</div>
 <div class="card">
   <form method="post">{% csrf_token %}
-    <label for="phone">Твій номер телефону</label>
+    <label for="phone">📱 Твій номер телефону</label>
     <input id="phone" type="tel" name="phone" inputmode="tel" autocomplete="tel" placeholder="0XX XXX XX XX" value="{{ phone }}" required autofocus>
-    <button class="btn wide">Отримати код</button>
+    <button class="btn wide">Отримати код ✨</button>
     {% if error %}<p class="error">{{ error }}</p>{% endif %}
   </form>
 </div>

@@ -101,12 +101,20 @@ def quest_list(request):
     if not request.user.name:
         return redirect("welcome")
     items = []
-    for quest in Quest.objects.filter(is_published=True):
+    quests = list(Quest.objects.filter(is_published=True))
+    participants = progress.quest_participants(quests)
+    for quest in quests:
         states = progress.quest_states(quest, request.user)
         done = sum(1 for s in states if s.state == progress.APPROVED)
         total = len(states)
         items.append(
-            {"quest": quest, "done": done, "total": total, "percent": int(done * 100 / total) if total else 0}
+            {
+                "quest": quest,
+                "done": done,
+                "total": total,
+                "percent": int(done * 100 / total) if total else 0,
+                "participants": participants[quest.id],
+            }
         )
     return render(request, "quests/quest_list.html", {"items": items})
 
@@ -116,7 +124,17 @@ def quest_detail(request, pk):
     quest = get_object_or_404(Quest, pk=pk, is_published=True)
     states = progress.quest_states(quest, request.user)
     finished = bool(states) and all(s.state == progress.APPROVED for s in states)
-    return render(request, "quests/quest_detail.html", {"quest": quest, "states": states, "finished": finished})
+    participants = progress.quest_participants([quest])[quest.id]
+    return render(
+        request,
+        "quests/quest_detail.html",
+        {"quest": quest, "states": states, "finished": finished, "participants": participants},
+    )
+
+
+@login_required
+def rating(request):
+    return render(request, "quests/rating.html", {"rows": progress.rating()})
 
 
 @login_required

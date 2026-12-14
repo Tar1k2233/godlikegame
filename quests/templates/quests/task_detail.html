@@ -1,7 +1,8 @@
 {% extends "quests/base.html" %}
+{% block title %}{{ task.title }}{% endblock %}
 {% block content %}
-<a class="muted" href="{% url 'quest_detail' task.quest_id %}">← До квесту «{{ task.quest.title }}»</a>
-<div class="card" style="margin-top:8px">
+<a class="back" href="{% url 'quest_detail' task.quest_id %}">← {{ task.quest.title }}</a>
+<div class="card" style="margin-top:10px">
   <h1>{{ task.title }}</h1>
   {% if task.description %}<p class="pre">{{ task.description }}</p>{% endif %}
   <p class="muted">Як здати: {{ task.get_proof_type_display }}</p>
@@ -20,7 +21,7 @@
       <label for="text">✏️ Відповідь</label>
       <textarea id="text" name="text" maxlength="2000"></textarea>
     {% endif %}
-    <button class="btn wide">Надіслати на перевірку</button>
+    <button class="btn wide">Надіслати на перевірку 🎁</button>
     {% if error %}<p class="error">{{ error }}</p>{% endif %}
   </form>
 </div>

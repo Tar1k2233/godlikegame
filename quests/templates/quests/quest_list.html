@@ -1,16 +1,24 @@
 {% extends "quests/base.html" %}
 {% block content %}
-<h1>Мої квести</h1>
+<h1>🎁 Квести</h1>
+<p class="page-intro">Виконуй завдання по черзі, і нові відкриватимуться одне за одним.</p>
 {% for it in items %}
-  <a class="card" href="{% url 'quest_detail' it.quest.pk %}">
+  <a class="card quest" href="{% url 'quest_detail' it.quest.pk %}">
     <div class="row">
       <h2>{{ it.quest.title }}</h2>
       <span class="muted">{% if it.total and it.done == it.total %}🏆 Пройдено{% else %}{{ it.done }} / {{ it.total }}{% endif %}</span>
     </div>
     {% if it.quest.description %}<p class="muted pre">{{ it.quest.description }}</p>{% endif %}
     <div class="bar"><div style="width:{{ it.percent }}%"></div></div>
+    {% if it.participants %}
+      <div class="people">
+        <span class="label">Проходять:</span>
+        <span class="avatars">{% for p in it.participants|slice:":6" %}{% include "quests/_avatar.html" %}{% endfor %}</span>
+        <span class="muted">{% for p in it.participants|slice:":3" %}{{ p.name }}{% if p.finished %} 🏆{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}{% if it.participants|length > 3 %} і ще {{ it.participants|length|add:"-3" }}{% endif %}</span>
+      </div>
+    {% endif %}
   </a>
 {% empty %}
-  <p class="card">Квестів поки немає. Скоро з'являться! 🚀</p>
+  <p class="card">Квестів поки немає. Скоро з&apos;являться! 🚀</p>
 {% endfor %}
 {% endblock %}

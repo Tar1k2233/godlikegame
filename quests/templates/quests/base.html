@@ -3,28 +3,35 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Квести{% endblock %}</title>
+  <meta name="theme-color" content="#0e2a1f">
+  <title>{% block title %}Різдвяні квести{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
   <link rel="stylesheet" href="{% static 'quests/style.css' %}">
 </head>
 <body>
+<div class="snow" aria-hidden="true"></div>
+<div class="garland" aria-hidden="true"><div class="bulbs">{% for i in "123456789012345678" %}<span class="bulb"></span>{% endfor %}</div></div>
 <main>
   {% if user.is_authenticated %}
+  {% with url_name=request.resolver_match.url_name %}
   <header>
-    <a class="logo" href="{% url 'home' %}">🏔️ Квести</a>
+    <a class="logo" href="{% url 'home' %}">🎄 Різдвяні квести</a>
     <nav>
       {% if user.is_staff %}
-        <a href="{% url 'review' %}">Перевірка{% if pending_count %} <span class="badge">{{ pending_count }}</span>{% endif %}</a>
-        <a href="{% url 'admin:quests_quest_changelist' %}">Квести</a>
-        <a href="{% url 'admin:quests_user_changelist' %}">Діти</a>
+        <a href="{% url 'review' %}" {% if url_name == 'review' %}class="active"{% endif %}>Перевірка{% if pending_count %} <span class="badge">{{ pending_count }}</span>{% endif %}</a>
+        <a href="{% url 'admin:quests_quest_changelist' %}">Адмінка</a>
       {% endif %}
-      <a href="{% url 'quest_list' %}">{% if user.is_staff %}Як бачить дитина{% else %}Мої квести{% endif %}</a>
-      <span class="muted">{{ user.name }}</span>
+      <a href="{% url 'quest_list' %}" {% if url_name == 'quest_list' or url_name == 'quest_detail' or url_name == 'task_detail' %}class="active"{% endif %}>Квести</a>
+      <a href="{% url 'rating' %}" {% if url_name == 'rating' %}class="active"{% endif %}>Рейтинг</a>
+      <span class="who">{{ user.name }}</span>
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linkbtn">Вийти</button></form>
     </nav>
   </header>
+  {% endwith %}
   {% endif %}
   {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
   {% block content %}{% endblock %}
+  <footer>❄ Зимові пригоди вдома ❄</footer>
 </main>
 </body>
 </html>

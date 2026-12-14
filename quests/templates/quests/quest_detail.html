@@ -1,14 +1,35 @@
 {% extends "quests/base.html" %}
+{% block title %}{{ quest.title }}{% endblock %}
 {% block content %}
-<a class="muted" href="{% url 'quest_list' %}">← Усі квести</a>
+<a class="back" href="{% url 'quest_list' %}">← Усі квести</a>
 <h1>{{ quest.title }}</h1>
-{% if quest.description %}<p class="pre">{{ quest.description }}</p>{% endif %}
-{% if finished %}<p class="card center" style="font-size:1.3rem;font-weight:700">🏆 Вітаю! Квест пройдено!</p>{% endif %}
+{% if quest.description %}<p class="page-intro pre">{{ quest.description }}</p>{% endif %}
+{% if finished %}<p class="card finished-banner">🏆 Вітаю! Квест пройдено! 🎉</p>{% endif %}
 {% for s in states %}
   {% if s.state == "locked" %}
-    <div class="card locked"><strong>{{ s.number }}. ???</strong><div class="muted">{{ s.label }}</div></div>
+    <div class="card task locked"><span class="num">🔒</span><div><strong>Завдання {{ s.number }}</strong><span class="muted">{{ s.label }}</span></div></div>
   {% else %}
-    <a class="card" href="{% url 'task_detail' s.task.pk %}"><strong>{{ s.number }}. {{ s.task.title }}</strong><div>{{ s.label }}</div></a>
+    <a class="card task {{ s.state }}" href="{% url 'task_detail' s.task.pk %}">
+      <span class="num">{% if s.state == "approved" %}★{% else %}{{ s.number }}{% endif %}</span>
+      <div><strong>{{ s.task.title }}</strong><span class="muted">{{ s.label }}</span></div>
+    </a>
   {% endif %}
 {% endfor %}
+
+{% if participants %}
+<div class="card">
+  <h2>🧑‍🤝‍🧑 Хто проходить цей квест</h2>
+  <div class="people-list" style="margin-top:12px">
+    {% for p in participants %}
+      <div class="person">
+        {% include "quests/_avatar.html" %}
+        <div class="grow">
+          <div class="row"><span>{{ p.name }}{% if p.id == user.id %} (ти){% endif %}</span><span class="muted">{% if p.finished %}🏆 пройдено{% else %}{{ p.done }} / {{ p.total }}{% endif %}</span></div>
+          <div class="mini-bar"><div style="width:{% widthratio p.done p.total 100 %}%"></div></div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
 {% endblock %}

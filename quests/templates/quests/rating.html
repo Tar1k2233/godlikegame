@@ -1,0 +1,29 @@
+{% extends "quests/base.html" %}
+{% block title %}Рейтинг{% endblock %}
+{% block content %}
+<h1>⭐ Рейтинг</h1>
+<p class="page-intro">⭐ за кожне прийняте завдання, 🏆 за кожен пройдений квест.</p>
+{% if rows %}
+  {% if rows|length >= 3 %}
+  <div class="podium">
+    {% with a=rows.1 b=rows.0 c=rows.2 %}
+      <div class="step">{% with p=a %}<div class="medal">{{ p.medal|default:"🎖️" }}</div>{% include "quests/_avatar.html" with big=1 %}<div class="name">{{ p.name }}</div><div class="muted">🏆 {{ p.trophies }} · ⭐ {{ p.stars }}</div>{% endwith %}</div>
+      <div class="step p1">{% with p=b %}<div class="medal">{{ p.medal|default:"🎖️" }}</div>{% include "quests/_avatar.html" with big=1 %}<div class="name">{{ p.name }}</div><div class="muted">🏆 {{ p.trophies }} · ⭐ {{ p.stars }}</div>{% endwith %}</div>
+      <div class="step">{% with p=c %}<div class="medal">{{ p.medal|default:"🎖️" }}</div>{% include "quests/_avatar.html" with big=1 %}<div class="name">{{ p.name }}</div><div class="muted">🏆 {{ p.trophies }} · ⭐ {{ p.stars }}</div>{% endwith %}</div>
+    {% endwith %}
+  </div>
+  {% endif %}
+  <div class="card">
+    {% for p in rows %}
+      <div class="rating-row{% if p.id == user.id %} me{% endif %}">
+        <span class="place">{{ p.medal|default:p.place }}</span>
+        {% include "quests/_avatar.html" %}
+        <span class="name">{{ p.name }}{% if p.id == user.id %} (ти){% endif %}</span>
+        <span class="score">🏆 {{ p.trophies }} · ⭐ {{ p.stars }}</span>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <p class="card">Ще ніхто не виконав жодного завдання. Будь першим! ⭐</p>
+{% endif %}
+{% endblock %}
