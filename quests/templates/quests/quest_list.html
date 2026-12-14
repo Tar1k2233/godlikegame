@@ -2,6 +2,7 @@
 {% block content %}
 <h1>🎁 Квести</h1>
 <p class="page-intro">Виконуй завдання і отримуй нагороди 🎁</p>
+<div class="quest-grid">
 {% for it in items %}
   <a class="card quest{% if it.quest.reward_image %} has-cover{% endif %}" href="{% url 'quest_detail' it.quest.pk %}">
     {% if it.quest.reward_image %}
@@ -29,4 +30,5 @@
 {% empty %}
   <p class="card">Квестів поки немає. Скоро з&apos;являться! 🚀</p>
 {% endfor %}
+</div>
 {% endblock %}

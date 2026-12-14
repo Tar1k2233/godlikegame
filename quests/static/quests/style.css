@@ -227,3 +227,15 @@ footer { text-align: center; color: rgba(233,220,196,.6); font-size: .85rem; mar
   font-size: 1.05rem; text-shadow: 0 1px 4px rgba(0,0,0,.6);
 }
 .card.quest.has-cover::before { z-index: 2; }
+
+/* ---------- Плитки квестів: дві колонки, на вузьких телефонах одна ---------- */
+.quest-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.quest-grid > .card { margin: 0; display: flex; flex-direction: column; }
+.quest-grid > .card .bar { margin-top: auto; }
+.quest-grid > .card .muted.pre { margin-bottom: 12px; }
+@media (min-width: 560px) {
+  main:has(.quest-grid) { max-width: 900px; }
+  .quest-grid { grid-template-columns: 1fr 1fr; }
+  .quest-grid .card.quest .cover { height: 150px; }
+  .quest-grid .people .muted { flex-basis: 100%; }
+}
