@@ -5,6 +5,16 @@
 <h1>{{ quest.title }}</h1>
 {% if quest.description %}<p class="page-intro pre">{{ quest.description }}</p>{% endif %}
 {% if finished %}<p class="card finished-banner">🏆 Вітаю! Квест пройдено! 🎉</p>{% endif %}
+{% if quest.has_reward %}
+  <div class="card reward-card{% if finished %} earned{% endif %}">
+    {% if quest.reward_image %}<img src="{% url 'protected_media' quest.reward_image.name %}" alt="">{% else %}<div class="reward-emoji">🎁</div>{% endif %}
+    <div>
+      <div class="muted">{% if finished %}Твоя нагорода{% else %}Нагорода в кінці квесту{% endif %}</div>
+      <h2>{{ quest.reward_title|default:"Сюрприз" }}</h2>
+      {% if quest.reward_description %}<p class="pre" style="margin:4px 0 0">{{ quest.reward_description }}</p>{% endif %}
+    </div>
+  </div>
+{% endif %}
 {% for s in states %}
   {% if s.state == "locked" %}
     <div class="card task locked"><span class="num">🔒</span><div><strong>Завдання {{ s.number }}</strong><span class="muted">{{ s.label }}</span></div></div>

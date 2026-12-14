@@ -147,6 +147,8 @@ def task_detail(request, pk):
     error = None
     if request.method == "POST" and ts.can_submit:
         text = request.POST.get("text", "").strip()[:2000] if task.allows_text else ""
+        if task.is_auto:
+            return _submit_auto_answer(request, task, text)
         files = request.FILES.getlist("photos") if task.allows_photo else []
         if len(files) > settings.MAX_PHOTOS_PER_SUBMISSION:
             error = f"Можна додати не більше {settings.MAX_PHOTOS_PER_SUBMISSION} фото."
@@ -185,6 +187,55 @@ def task_detail(request, pk):
     )
 
 
+def _finished_message(request, task):
+    states = progress.quest_states(task.quest, request.user)
+    if states and all(st.state == progress.APPROVED for st in states):
+        reward = f" Твоя нагорода: {task.quest.reward_title} 🎁" if task.quest.reward_title else ""
+        messages.success(request, f"🏆 Квест «{task.quest.title}» пройдено!{reward}")
+
+
+def _submit_auto_answer(request, task, text):
+    """Завдання з автоперевіркою: правильна відповідь зараховується одразу, без адміна."""
+    if not text:
+        error = "Напиши відповідь ✏️"
+    elif not task.check_answer(text):
+        error = "Ні, це не те слово. Подумай ще раз 🤔"
+    else:
+        try:
+            with transaction.atomic():
+                if not progress.task_state(task, request.user).can_submit:
+                    return redirect("quest_detail", pk=task.quest_id)
+                Submission.objects.create(
+                    task=task, child=request.user, text=text, status=Submission.APPROVED, reviewed_at=timezone.now()
+                )
+        except IntegrityError:
+            return redirect("quest_detail", pk=task.quest_id)
+        messages.success(request, "Правильно! 🎉 Наступне завдання вже відкрите.")
+        _finished_message(request, task)
+        return redirect("quest_detail", pk=task.quest_id)
+    ts = progress.task_state(task, request.user)
+    return render(
+        request,
+        "quests/task_detail.html",
+        {"task": task, "ts": ts, "error": error, "answer": text, "max_photos": settings.MAX_PHOTOS_PER_SUBMISSION},
+    )
+
+
+@login_required
+def rewards(request):
+    items = []
+    for quest in Quest.objects.filter(is_published=True):
+        if not quest.has_reward:
+            continue
+        states = progress.quest_states(quest, request.user)
+        done = sum(1 for st in states if st.state == progress.APPROVED)
+        items.append({"quest": quest, "earned": bool(states) and done == len(states), "done": done, "total": len(states)})
+    items.sort(key=lambda it: not it["earned"])
+    return render(
+        request, "quests/rewards.html", {"items": items, "earned_count": sum(1 for it in items if it["earned"])}
+    )
+
+
 # ---------- Перевірка (адмін) ----------
 
 @staff_member_required(login_url="login")
@@ -220,9 +271,14 @@ def review_decide(request, pk):
 
 @login_required
 def protected_media(request, path):
-    photo = SubmissionPhoto.objects.filter(image=path).select_related("submission").first()
-    if not photo or not (request.user.is_staff or photo.submission.child_id == request.user.id):
-        raise Http404
+    if path.startswith("rewards/"):
+        # Фото нагород бачать усі, хто увійшов: це мотивація пройти квест.
+        if not Quest.objects.filter(reward_image=path).exists():
+            raise Http404
+    else:
+        photo = SubmissionPhoto.objects.filter(image=path).select_related("submission").first()
+        if not photo or not (request.user.is_staff or photo.submission.child_id == request.user.id):
+            raise Http404
     full = (Path(settings.MEDIA_ROOT) / path).resolve()
     if not full.is_relative_to(Path(settings.MEDIA_ROOT).resolve()) or not full.exists():
         raise Http404

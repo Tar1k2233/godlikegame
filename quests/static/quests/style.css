@@ -199,3 +199,20 @@ form > * + * { margin-top: 10px; }
 .login-hero p { color: #e9dcc4; margin: 0; }
 
 footer { text-align: center; color: rgba(233,220,196,.6); font-size: .85rem; margin-top: 28px; }
+
+/* ---------- Нагороди ---------- */
+.reward-line { margin: 8px 0 0; color: var(--green); font-size: .95rem; }
+.reward-card { display: flex; gap: 14px; align-items: center; border: 2px dashed var(--gold); }
+.reward-card img { width: 96px; height: 96px; object-fit: cover; border-radius: 14px; flex: none; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+.reward-card.earned { border-style: solid; background: linear-gradient(180deg, #fff6dd, #ffe7a8); }
+.reward-card.earned img { width: 120px; height: 120px; }
+.reward-emoji { font-size: 3rem; width: 96px; text-align: center; flex: none; }
+.rewards-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.rewards-grid .card { margin: 0; text-align: center; }
+.reward-tile img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; display: block; margin-bottom: 8px; }
+.reward-tile .reward-emoji { width: auto; margin: 10px 0; }
+.reward-tile h2 { font-size: 1.05rem; }
+.reward-tile.earned { background: linear-gradient(180deg, #fff6dd, #ffe7a8); border: 2px solid var(--gold); }
+.reward-tile.locked-reward img, .reward-tile.locked-reward .reward-emoji { filter: grayscale(1) blur(1px); opacity: .6; }
+.reward-tile .ribbon { margin-top: 6px; font-weight: 700; color: var(--green); }
+@media (max-width: 420px) { .rewards-grid { grid-template-columns: 1fr 1fr; gap: 8px; } }

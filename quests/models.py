@@ -1,6 +1,8 @@
+import re
 import uuid
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.db import models
 from django.db.models import Q
@@ -54,6 +56,11 @@ class Quest(models.Model):
     description = models.TextField("опис", blank=True)
     is_published = models.BooleanField("опубліковано", default=False, help_text="Діти бачать лише опубліковані квести")
     order = models.PositiveIntegerField("порядок", default=0)
+    reward_title = models.CharField(
+        "нагорода", max_length=200, blank=True, help_text="Що дитина отримає, коли пройде квест. Напр. «Похід у кіно»"
+    )
+    reward_description = models.TextField("опис нагороди", blank=True)
+    reward_image = models.ImageField("фото нагороди", upload_to="rewards/", blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -64,18 +71,40 @@ class Quest(models.Model):
     def __str__(self):
         return self.title
 
+    @property
+    def has_reward(self):
+        return bool(self.reward_title or self.reward_image)
+
+
+def normalize_answer(text: str) -> str:
+    """Для автоперевірки: без регістру, пробілів, лапок і розділових знаків; різні апострофи однакові."""
+    text = (text or "").casefold().replace("ё", "е")
+    return re.sub(r"[\s'’ʼ`\".,!?;:«»„“”()\-–—]+", "", text)
+
 
 class Task(models.Model):
     PROOF_PHOTO = "photo"
     PROOF_TEXT = "text"
     PROOF_ANY = "photo_or_text"
-    PROOF_CHOICES = [(PROOF_PHOTO, "Фото"), (PROOF_TEXT, "Текст"), (PROOF_ANY, "Фото або текст")]
+    PROOF_AUTO = "auto"
+    PROOF_CHOICES = [
+        (PROOF_PHOTO, "Фото"),
+        (PROOF_TEXT, "Текст"),
+        (PROOF_ANY, "Фото або текст"),
+        (PROOF_AUTO, "Відповідь з автоперевіркою"),
+    ]
 
     quest = models.ForeignKey(Quest, on_delete=models.CASCADE, related_name="tasks", verbose_name="квест")
     position = models.PositiveIntegerField("крок №", default=0)
     title = models.CharField("назва", max_length=200)
     description = models.TextField("що зробити", blank=True)
     proof_type = models.CharField("як здати", max_length=20, choices=PROOF_CHOICES, default=PROOF_PHOTO)
+    answers = models.TextField(
+        "правильні відповіді",
+        blank=True,
+        help_text="Лише для «Відповідь з автоперевіркою»: кожен допустимий варіант з нового рядка. "
+        "Великі/малі літери, пробіли й розділові знаки не враховуються.",
+    )
 
     class Meta:
         ordering = ["quest", "position", "id"]
@@ -85,13 +114,28 @@ class Task(models.Model):
     def __str__(self):
         return f"{self.quest}: {self.position}. {self.title}"
 
+    def clean(self):
+        if self.proof_type == self.PROOF_AUTO and not self.answer_set():
+            raise ValidationError({"answers": "Для автоперевірки впиши хоча б одну правильну відповідь."})
+
     @property
     def allows_photo(self):
-        return self.proof_type != self.PROOF_TEXT
+        return self.proof_type in (self.PROOF_PHOTO, self.PROOF_ANY)
 
     @property
     def allows_text(self):
-        return self.proof_type != self.PROOF_PHOTO
+        return self.proof_type in (self.PROOF_TEXT, self.PROOF_ANY, self.PROOF_AUTO)
+
+    @property
+    def is_auto(self):
+        return self.proof_type == self.PROOF_AUTO
+
+    def answer_set(self) -> set[str]:
+        return {n for line in self.answers.splitlines() if (n := normalize_answer(line))}
+
+    def check_answer(self, text: str) -> bool:
+        n = normalize_answer(text)
+        return bool(n) and n in self.answer_set()
 
 
 class Submission(models.Model):

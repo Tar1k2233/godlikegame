@@ -12,6 +12,7 @@ urlpatterns = [
     path("quests/<int:pk>/", views.quest_detail, name="quest_detail"),
     path("tasks/<int:pk>/", views.task_detail, name="task_detail"),
     path("rating/", views.rating, name="rating"),
+    path("rewards/", views.rewards, name="rewards"),
     path("review/", views.review, name="review"),
     path("review/<int:pk>/", views.review_decide, name="review_decide"),
     path("media/<path:path>", views.protected_media, name="protected_media"),

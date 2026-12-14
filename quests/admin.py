@@ -40,15 +40,30 @@ class UserAdmin(BaseUserAdmin):
 class TaskInline(admin.StackedInline):
     model = Task
     extra = 1
-    fields = ["position", "title", "description", "proof_type"]
+    fields = ["position", "title", "description", "proof_type", "answers"]
     ordering = ["position"]
 
 
 @admin.register(Quest)
 class QuestAdmin(admin.ModelAdmin):
-    list_display = ["title", "is_published", "task_count", "order"]
+    list_display = ["title", "is_published", "task_count", "reward_title", "order"]
     list_editable = ["is_published", "order"]
     inlines = [TaskInline]
+    readonly_fields = ["reward_preview"]
+    fieldsets = [
+        (None, {"fields": ["title", "description", "is_published", "order"]}),
+        (
+            "🎁 Нагорода за проходження",
+            {"fields": ["reward_title", "reward_description", "reward_image", "reward_preview"]},
+        ),
+    ]
+
+    @admin.display(description="поточне фото")
+    def reward_preview(self, obj):
+        if not obj or not obj.reward_image:
+            return "—"
+        url = reverse("protected_media", args=[obj.reward_image.name])
+        return format_html('<img src="{}" style="max-height:200px;border-radius:8px">', url)
 
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(_tasks=Count("tasks"))

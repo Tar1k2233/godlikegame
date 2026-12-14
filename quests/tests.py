@@ -209,3 +209,55 @@ class SocialTests(TestCase):
         r = self.client.get(reverse("rating"))
         self.assertContains(r, "🥇")
         self.assertContains(r, "(ти)")
+
+
+@override_settings(MEDIA_ROOT=TMP_MEDIA)
+class AutoCheckAndRewardTests(TestCase):
+    def setUp(self):
+        self.q = Quest.objects.create(title="Загадки", is_published=True, reward_title="Какао")
+        self.q.reward_image.save("r.jpg", jpeg(), save=True)
+        self.t1 = Task.objects.create(quest=self.q, position=1, title="Загадка", proof_type=Task.PROOF_AUTO, answers="Сніг\nсніжок")
+        self.t2 = Task.objects.create(quest=self.q, position=2, title="Друга", proof_type=Task.PROOF_AUTO, answers="ялинка")
+        self.kid = User.objects.create_user("+380670000001", name="Оля")
+        self.client.force_login(self.kid)
+
+    def test_normalize(self):
+        from .models import normalize_answer
+        self.assertTrue(self.t1.check_answer("  СНІГ! "))
+        self.assertTrue(self.t1.check_answer("сні жок"))
+        self.assertFalse(self.t1.check_answer("дощ"))
+        self.assertFalse(self.t1.check_answer(""))
+        self.assertEqual(normalize_answer("М’ята"), normalize_answer("мʼята"))
+
+    def test_wrong_then_right_unlocks_next_and_reward(self):
+        r = self.client.post(reverse("task_detail", args=[self.t1.pk]), {"text": "дощ"})
+        self.assertContains(r, "не те слово")
+        self.assertEqual(Submission.objects.count(), 0)
+        # друге ще закрите
+        self.assertEqual(self.client.get(reverse("task_detail", args=[self.t2.pk])).status_code, 302)
+
+        self.client.post(reverse("task_detail", args=[self.t1.pk]), {"text": "Сніг"})
+        self.assertEqual(Submission.objects.get().status, "approved")
+        self.assertEqual(self.client.get(reverse("task_detail", args=[self.t2.pk])).status_code, 200)
+
+        r = self.client.get(reverse("rewards"))
+        self.assertContains(r, "Какао")
+        self.assertContains(r, "locked-reward")
+
+        r = self.client.post(reverse("task_detail", args=[self.t2.pk]), {"text": "Ялинка"}, follow=True)
+        self.assertContains(r, "Квест «Загадки» пройдено")
+        self.assertContains(r, "Твоя нагорода")
+        r = self.client.get(reverse("rewards"))
+        self.assertContains(r, "Отримано")
+
+    def test_reward_image_visible_to_logged_in(self):
+        url = reverse("protected_media", args=[self.q.reward_image.name])
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.client.logout()
+        self.assertEqual(self.client.get(url).status_code, 302)
+
+    def test_auto_requires_answers(self):
+        from django.core.exceptions import ValidationError
+        t = Task(quest=self.q, position=3, title="x", proof_type=Task.PROOF_AUTO)
+        with self.assertRaises(ValidationError):
+            t.full_clean()

@@ -5,7 +5,7 @@
 <div class="card" style="margin-top:10px">
   <h1>{{ task.title }}</h1>
   {% if task.description %}<p class="pre">{{ task.description }}</p>{% endif %}
-  <p class="muted">Як здати: {{ task.get_proof_type_display }}</p>
+  <p class="muted">{% if task.is_auto %}Впиши відповідь: якщо вона правильна, завдання зарахується одразу.{% else %}Як здати: {{ task.get_proof_type_display }}{% endif %}</p>
   <p><strong>{{ ts.label }}</strong></p>
   {% if ts.state == "rejected" and ts.submission.admin_comment %}<p class="note">💬 {{ ts.submission.admin_comment }}</p>{% endif %}
   {% if ts.state == "approved" and ts.submission.admin_comment %}<p class="msg">💬 {{ ts.submission.admin_comment }}</p>{% endif %}
@@ -17,11 +17,17 @@
       <label for="photos">📷 Фото (до {{ max_photos }})</label>
       <input id="photos" type="file" name="photos" accept="image/*" multiple>
     {% endif %}
+    {% if task.is_auto %}
+      <label for="text">🔎 Твоя відповідь</label>
+      <input id="text" type="text" name="text" maxlength="200" value="{{ answer|default:'' }}" autocomplete="off" required autofocus>
+      <button class="btn wide">Перевірити ✨</button>
+    {% else %}
     {% if task.allows_text %}
       <label for="text">✏️ Відповідь</label>
       <textarea id="text" name="text" maxlength="2000"></textarea>
     {% endif %}
     <button class="btn wide">Надіслати на перевірку 🎁</button>
+    {% endif %}
     {% if error %}<p class="error">{{ error }}</p>{% endif %}
   </form>
 </div>

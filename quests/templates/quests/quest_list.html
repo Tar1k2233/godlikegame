@@ -9,6 +9,7 @@
       <span class="muted">{% if it.total and it.done == it.total %}🏆 Пройдено{% else %}{{ it.done }} / {{ it.total }}{% endif %}</span>
     </div>
     {% if it.quest.description %}<p class="muted pre">{{ it.quest.description }}</p>{% endif %}
+    {% if it.quest.reward_title %}<p class="reward-line">🎁 Нагорода: <strong>{{ it.quest.reward_title }}</strong></p>{% endif %}
     <div class="bar"><div style="width:{{ it.percent }}%"></div></div>
     {% if it.participants %}
       <div class="people">

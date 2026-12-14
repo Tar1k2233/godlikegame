@@ -22,6 +22,7 @@
         <a href="{% url 'admin:quests_quest_changelist' %}">Адмінка</a>
       {% endif %}
       <a href="{% url 'quest_list' %}" {% if url_name == 'quest_list' or url_name == 'quest_detail' or url_name == 'task_detail' %}class="active"{% endif %}>Квести</a>
+      <a href="{% url 'rewards' %}" {% if url_name == 'rewards' %}class="active"{% endif %}>Нагороди</a>
       <a href="{% url 'rating' %}" {% if url_name == 'rating' %}class="active"{% endif %}>Рейтинг</a>
       <span class="who">{{ user.name }}</span>
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linkbtn">Вийти</button></form>

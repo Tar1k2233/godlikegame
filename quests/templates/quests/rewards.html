@@ -1,0 +1,18 @@
+{% extends "quests/base.html" %}
+{% block title %}Мої нагороди{% endblock %}
+{% block content %}
+<h1>🎁 Мої нагороди</h1>
+<p class="page-intro">{% if earned_count %}Ти вже здобув(ла) нагород: {{ earned_count }}. Так тримати!{% else %}Пройди квест до кінця, і нагорода стане твоєю.{% endif %}</p>
+<div class="rewards-grid">
+{% for it in items %}
+  <a class="card reward-tile{% if it.earned %} earned{% else %} locked-reward{% endif %}" href="{% url 'quest_detail' it.quest.pk %}">
+    {% if it.quest.reward_image %}<img src="{% url 'protected_media' it.quest.reward_image.name %}" alt="">{% else %}<div class="reward-emoji">🎁</div>{% endif %}
+    <h2>{{ it.quest.reward_title|default:"Сюрприз" }}</h2>
+    <div class="muted">за квест «{{ it.quest.title }}»</div>
+    {% if it.earned %}<div class="ribbon">✅ Отримано</div>{% else %}<div class="muted">🔒 {{ it.done }} / {{ it.total }} завдань</div>{% endif %}
+  </a>
+{% empty %}
+  <p class="card">Нагород поки немає.</p>
+{% endfor %}
+</div>
+{% endblock %}
