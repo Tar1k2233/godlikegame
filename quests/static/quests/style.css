@@ -278,3 +278,10 @@ footer { text-align: center; color: var(--ink); font-weight: 700; font-size: .9r
 .reward-tile.locked-reward img, .reward-tile.locked-reward .reward-emoji { filter: grayscale(1); opacity: .55; }
 .reward-tile .ribbon { display: inline-block; margin-top: 8px; font-weight: 800; color: #fff; background: var(--green); padding: 2px 12px; border-radius: 99px; }
 @media (max-width: 420px) { .rewards-grid { gap: 10px; } }
+
+/* ---------- Стартова сторінка для гостей ---------- */
+.hero { text-align: center; padding: 26px 22px; background: linear-gradient(135deg, #fff3b0, #ffd1dc); }
+.hero h1 { color: var(--red-dark); text-shadow: none; margin-top: 4px; }
+.hero p { font-size: 1.1rem; max-width: 560px; margin: 0 auto 16px; }
+.hero-emoji { font-size: 2.6rem; letter-spacing: 6px; }
+.btn.small { padding: 6px 14px; font-size: .95rem; box-shadow: 0 3px 0 var(--red-dark); flex: none; }

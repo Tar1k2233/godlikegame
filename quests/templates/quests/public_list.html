@@ -1,0 +1,38 @@
+{% extends "quests/base.html" %}
+{% block content %}
+<header>
+  <a class="logo" href="{% url 'home' %}">🎄 Різдвяні квести</a>
+  <nav><a class="active" href="{% url 'login' %}">Увійти</a></nav>
+</header>
+<div class="card hero">
+  <div class="hero-emoji">🎄🎁⛄</div>
+  <h1>Зимові квести для дітей</h1>
+  <p>Виконуй цікаві завдання: ліпи сніговика, читай книжки, допомагай рідним. Надсилай фото, збирай ⭐ і отримуй справжні нагороди!</p>
+  <a class="btn" href="{% url 'login' %}">Взяти участь ✨</a>
+  <p class="muted" style="margin:10px auto 0">Вхід за номером телефону, код прийде в SMS.</p>
+</div>
+<div class="quest-grid">
+{% for it in items %}
+  <a class="card quest{% if it.quest.reward_image %} has-cover{% endif %}" href="{% url 'quest_detail' it.quest.pk %}">
+    {% if it.quest.reward_image %}
+      <div class="cover">
+        <img src="{% url 'protected_media' it.quest.reward_image.name %}" alt="" loading="lazy">
+        <span class="cover-label">🎁 {{ it.quest.reward_title|default:"Нагорода" }}</span>
+      </div>
+    {% endif %}
+    <div class="row">
+      <h2>{{ it.quest.title }}</h2>
+      <span class="muted">{{ it.total }} завд.</span>
+    </div>
+    {% if it.quest.description %}<p class="muted pre">{{ it.quest.description }}</p>{% endif %}
+    {% if it.quest.reward_title and not it.quest.reward_image %}<p class="reward-line">🎁 Нагорода: <strong>{{ it.quest.reward_title }}</strong></p>{% endif %}
+    <div class="row" style="margin-top:auto">
+      <span class="muted">{% if it.players %}👧👦 Уже проходять: {{ it.players }}{% else %}Будь першим! 🚀{% endif %}</span>
+      <span class="btn small">Детальніше</span>
+    </div>
+  </a>
+{% empty %}
+  <p class="card">Квести скоро з&apos;являться! 🚀</p>
+{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "quests/base.html" %}
+{% block title %}{{ quest.title }}{% endblock %}
+{% block content %}
+<header>
+  <a class="logo" href="{% url 'home' %}">🎄 Різдвяні квести</a>
+  <nav><a class="active" href="{% url 'login' %}?next={% url 'quest_detail' quest.pk %}">Увійти</a></nav>
+</header>
+<a class="back" href="{% url 'home' %}">← Усі квести</a>
+<h1>{{ quest.title }}</h1>
+{% if quest.description %}<p class="page-intro pre">{{ quest.description }}</p>{% endif %}
+{% if quest.has_reward %}
+  <div class="card reward-card">
+    {% if quest.reward_image %}<img src="{% url 'protected_media' quest.reward_image.name %}" alt="">{% else %}<div class="reward-emoji">🎁</div>{% endif %}
+    <div>
+      <div class="muted">Нагорода в кінці квесту</div>
+      <h2>{{ quest.reward_title|default:"Сюрприз" }}</h2>
+      {% if quest.reward_description %}<p class="pre" style="margin:4px 0 0">{{ quest.reward_description }}</p>{% endif %}
+    </div>
+  </div>
+{% endif %}
+{% for t in tasks %}
+  <div class="card task"><span class="num">{{ forloop.counter }}</span><div><strong>{{ t.title }}</strong><span class="muted">{% if t.is_auto %}🔎 Відповідь перевіряється одразу{% elif t.allows_photo %}📷 Здати фото{% else %}✏️ Написати відповідь{% endif %}</span></div></div>
+{% endfor %}
+<div class="card center">
+  <p style="margin-top:0">{% if quest.sequential %}Завдання відкриваються по черзі.{% else %}Усі завдання можна виконувати в будь-якому порядку.{% endif %}{% if players %} Уже проходять: {{ players }} 👧👦{% endif %}</p>
+  <a class="btn wide" href="{% url 'login' %}?next={% url 'quest_detail' quest.pk %}">Взяти участь ✨</a>
+</div>
+{% endblock %}

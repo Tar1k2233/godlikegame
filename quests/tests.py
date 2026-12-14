@@ -39,9 +39,9 @@ class LoginTests(TestCase):
         self.assertContains(r, "неправильний")
 
         r = self.client.post(reverse("login_code"), {"code": code})
-        self.assertRedirects(r, reverse("home"), fetch_redirect_response=False)
+        # Новий користувач без імені одразу йде на сторінку привітання.
+        self.assertRedirects(r, reverse("welcome"), fetch_redirect_response=False)
         self.assertTrue(User.objects.filter(phone="+380671234567").exists())
-        # Без імені відправляє на сторінку привітання.
         self.assertRedirects(self.client.get(reverse("home")), reverse("welcome"))
 
     def test_resend_rate_limit(self):
@@ -62,7 +62,8 @@ class LoginTests(TestCase):
         self.assertContains(r, "неправильний")
 
     def test_pages_require_login(self):
-        self.assertRedirects(self.client.get(reverse("quest_list")), "/login/?next=/quests/")
+        self.assertRedirects(self.client.get(reverse("rewards")), "/login/?next=/rewards/")
+        self.assertRedirects(self.client.get(reverse("rating")), "/login/?next=/rating/")
 
 
 @override_settings(MEDIA_ROOT=TMP_MEDIA)
@@ -254,7 +255,10 @@ class AutoCheckAndRewardTests(TestCase):
         url = reverse("protected_media", args=[self.q.reward_image.name])
         self.assertEqual(self.client.get(url).status_code, 200)
         self.client.logout()
-        self.assertEqual(self.client.get(url).status_code, 302)
+        self.assertEqual(self.client.get(url).status_code, 200)  # нагороди видно і гостям
+        self.q.is_published = False
+        self.q.save()
+        self.assertEqual(self.client.get(url).status_code, 404)
 
     def test_auto_requires_answers(self):
         from django.core.exceptions import ValidationError
@@ -306,7 +310,7 @@ class TurboSmsTests(TestCase):
         self.assertEqual(body["sms"]["sender"], "Kvesty")
         code = re.search(r"(\d{4})$", body["sms"]["text"]).group(1)
         r = self.client.post(reverse("login_code"), {"code": code})
-        self.assertRedirects(r, reverse("home"), fetch_redirect_response=False)
+        self.assertRedirects(r, reverse("welcome"), fetch_redirect_response=False)
 
     @override_settings(SMS_BACKEND="turbosms", TURBOSMS_TOKEN="tok", TURBOSMS_SENDER="Kvesty")
     def test_rejected_by_provider(self):
@@ -316,3 +320,43 @@ class TurboSmsTests(TestCase):
             r = self.client.post(reverse("login"), {"phone": "0671234567"})
         self.assertContains(r, "Не вдалося надіслати SMS")
         self.assertEqual(PhoneCode.objects.count(), 0)
+
+
+@override_settings(MEDIA_ROOT=TMP_MEDIA, SMS_BACKEND="console")
+class GuestTests(TestCase):
+    def setUp(self):
+        self.q = Quest.objects.create(title="Зима", description="Опис", is_published=True, reward_title="Какао")
+        self.t1 = Task.objects.create(quest=self.q, position=1, title="Сніговик")
+        Quest.objects.create(title="Чернетка", is_published=False)
+        self.kid = User.objects.create_user("+380670000001", name="Оля")
+        Submission.objects.create(task=self.t1, child=self.kid, status="pending")
+
+    def test_guest_sees_public_quests_without_children_data(self):
+        r = self.client.get(reverse("home"))
+        self.assertContains(r, "Зима")
+        self.assertContains(r, "Какао")
+        self.assertContains(r, "Взяти участь")
+        self.assertContains(r, "Уже проходять: 1")
+        self.assertNotContains(r, "Оля")
+        self.assertNotContains(r, "Чернетка")
+        r = self.client.get(reverse("quest_detail", args=[self.q.pk]))
+        self.assertContains(r, "Сніговик")
+        self.assertContains(r, f"/login/?next=/quests/{self.q.pk}/")
+        self.assertNotContains(r, "Оля")
+        # здавати завдання гість не може
+        self.assertEqual(self.client.get(reverse("task_detail", args=[self.t1.pk])).status_code, 302)
+
+    def test_login_returns_to_quest(self):
+        nxt = reverse("quest_detail", args=[self.q.pk])
+        with self.assertLogs("quests.sms", level="WARNING") as logs:
+            self.client.get(reverse("login") + "?next=" + nxt)
+            self.client.post(reverse("login") + "?next=" + nxt, {"phone": "0671234567"})
+        code = re.search(r": (\d{4})$", logs.output[0]).group(1)
+        r = self.client.post(reverse("login_code"), {"code": code})
+        self.assertRedirects(r, reverse("welcome"), fetch_redirect_response=False)
+        r = self.client.post(reverse("welcome"), {"name": "Петро"})
+        self.assertRedirects(r, nxt, fetch_redirect_response=False)
+
+    def test_external_next_ignored(self):
+        self.client.get(reverse("login") + "?next=https://evil.example.com/")
+        self.assertNotIn("login_next", self.client.session)

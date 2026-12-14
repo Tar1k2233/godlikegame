@@ -5,11 +5,13 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import redirect_to_login
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db import IntegrityError, transaction
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from . import progress
@@ -28,9 +30,24 @@ def _client_ip(request):
 
 # ---------- Вхід ----------
 
+def _remember_next(request):
+    """Куди повернути дитину після входу (напр. на квест, де вона натиснула «Взяти участь»)."""
+    nxt = request.GET.get("next")
+    if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        request.session["login_next"] = nxt
+
+
+def _after_login_redirect(request):
+    if not request.user.name:
+        return redirect("welcome")
+    nxt = request.session.pop("login_next", None)
+    return redirect(nxt) if nxt else redirect("home")
+
+
 def login_phone(request):
+    _remember_next(request)
     if request.user.is_authenticated:
-        return redirect("home")
+        return _after_login_redirect(request)
     error = None
     phone_input = ""
     if request.method == "POST":
@@ -60,9 +77,12 @@ def login_code(request):
             if not user.is_active:
                 error = "Акаунт вимкнено."
             else:
+                nxt = request.session.get("login_next")
                 request.session.pop("login_phone", None)
                 login(request, user, backend="django.contrib.auth.backends.ModelBackend")
-                return redirect("home")
+                if nxt:  # login() міняє сесію, переносимо адресу повернення
+                    request.session["login_next"] = nxt
+                return _after_login_redirect(request)
         else:
             error = "Код неправильний або застарів."
     return render(request, "quests/login_code.html", {"error": error, "phone": phone})
@@ -81,12 +101,13 @@ def welcome(request):
         if name:
             request.user.name = name
             request.user.save(update_fields=["name"])
-            return redirect("home")
+            return _after_login_redirect(request)
     return render(request, "quests/welcome.html")
 
 
-@login_required
 def home(request):
+    if not request.user.is_authenticated:
+        return public_quest_list(request)
     if not request.user.name:
         return redirect("welcome")
     if request.user.is_staff:
@@ -96,8 +117,20 @@ def home(request):
 
 # ---------- Дитяча частина ----------
 
-@login_required
+def public_quest_list(request):
+    """Стартова сторінка для гостей: усі квести й нагороди, без імен, фото і телефонів дітей."""
+    quests = list(Quest.objects.filter(is_published=True))
+    participants = progress.quest_participants(quests)
+    items = [
+        {"quest": q, "total": q.tasks.count(), "players": len(participants[q.id])}
+        for q in quests
+    ]
+    return render(request, "quests/public_list.html", {"items": items})
+
+
 def quest_list(request):
+    if not request.user.is_authenticated:
+        return public_quest_list(request)
     if not request.user.name:
         return redirect("welcome")
     items = []
@@ -119,9 +152,15 @@ def quest_list(request):
     return render(request, "quests/quest_list.html", {"items": items})
 
 
-@login_required
 def quest_detail(request, pk):
     quest = get_object_or_404(Quest, pk=pk, is_published=True)
+    if not request.user.is_authenticated:
+        return render(
+            request,
+            "quests/public_detail.html",
+            {"quest": quest, "tasks": quest.tasks.order_by("position", "id"),
+             "players": len(progress.quest_participants([quest])[quest.id])},
+        )
     states = progress.quest_states(quest, request.user)
     finished = bool(states) and all(s.state == progress.APPROVED for s in states)
     participants = progress.quest_participants([quest])[quest.id]
@@ -269,13 +308,15 @@ def review_decide(request, pk):
 
 # ---------- Фото з перевіркою доступу ----------
 
-@login_required
 def protected_media(request, path):
     if path.startswith("rewards/"):
-        # Фото нагород бачать усі, хто увійшов: це мотивація пройти квест.
-        if not Quest.objects.filter(reward_image=path).exists():
-            raise Http404
+        # Фото нагород опублікованих квестів показуємо всім, навіть гостям: це вітрина сайту.
+        if not Quest.objects.filter(reward_image=path, is_published=True).exists():
+            if not (request.user.is_authenticated and request.user.is_staff and Quest.objects.filter(reward_image=path).exists()):
+                raise Http404
     else:
+        if not request.user.is_authenticated:
+            return redirect_to_login(request.get_full_path())
         photo = SubmissionPhoto.objects.filter(image=path).select_related("submission").first()
         if not photo or not (request.user.is_staff or photo.submission.child_id == request.user.id):
             raise Http404
