@@ -37,39 +37,17 @@
    Caddy сам отримає HTTPS-сертифікат. Сайт відкриється за `https://<домен>`.
 6. **Зробити себе адміном** (номер, з якого входитимеш):
    ```bash
-   docker compose exec web python manage.py make_admin 0671234567 --name Тарас
+   docker compose exec web python manage.py make_admin 0671234567 --name Тарас --pin 4827
    ```
    Потім увійди на сайт цим номером: побачиш меню «Перевірка», «Квести», «Діти».
 
-### Тестовий режим SMS
-Поки в `.env` стоїть `SMS_BACKEND=console`, справжні SMS не надсилаються, а код друкується в лог:
-```bash
-docker compose logs web | grep SMS
-```
-Так можна все перевірити без витрат на SMS.
+### Вхід
+Діти входять за номером телефону і PIN-кодом з 4 цифр, який придумують самі під час першого входу.
+SMS не потрібні. PIN зберігається лише як хеш. Після 5 неправильних спроб номер блокується на 15 хвилин,
+а з однієї IP-адреси можна зробити не більше 30 неправильних спроб на годину.
 
-### Справжні SMS через TurboSMS
-1. Зареєструйся на https://turbosms.ua і поповни баланс (зараз ~1.29 грн за SMS).
-2. Кабінет → **Відправники** (Senders): додай альфа-ім'я (3–15 латинських літер, напр. `Kvesty`)
-   і дочекайся, поки його активують. Без активного відправника SMS не підуть.
-3. Кабінет → **Налаштування API** → «Способи підключення» → увімкни **HTTP API** і скопіюй токен.
-4. У `.env`: `SMS_BACKEND=turbosms`, `TURBOSMS_TOKEN=<токен>`, `TURBOSMS_SENDER=<альфа-ім'я>`.
-   Потім `docker compose up -d`.
-
-Код (4 цифри) генерує й перевіряє сам сайт; у базі зберігається лише його хеш.
-Якщо SMS не прийшла, причину видно в `docker compose logs web | findstr TurboSMS`.
-
-### Справжні SMS через Twilio
-1. Зареєструйся на https://www.twilio.com і поповни баланс.
-2. Console → **Verify → Services → Create new**: назва «Kvesty», **Code length = 4**. Скопіюй **Service SID** (`VA...`).
-3. Console → Messaging → Settings → **Geo permissions**: дозволь Україну.
-4. У `.env`: `SMS_BACKEND=twilio`, `TWILIO_ACCOUNT_SID` і `TWILIO_AUTH_TOKEN` (головна сторінка Console),
-   `TWILIO_VERIFY_SERVICE_SID=VA...`. Потім `docker compose up -d`.
-
-Помилки Twilio видно в `docker compose logs web | grep Twilio`.
-
-Захист від спаму: не частіше 1 SMS на хвилину і 5 на годину на номер, 20 на годину з однієї IP,
-5 спроб ввести код.
+**Дитина забула PIN:** `/admin/` → Користувачі → постав галочку біля дитини → дія «🔑 Скинути PIN» → «Виконати».
+Під час наступного входу дитина придумає новий PIN, а її прогрес і нагороди залишаться.
 
 ## Як додати квест
 `/admin/` → **Квести** → «Додати». Внизу форми є блоки завдань: назва, що зробити, як здати
@@ -94,7 +72,7 @@ python -m venv .venv && .venv\Scripts\activate     # Windows (Linux/macOS: sourc
 pip install -r requirements.txt
 set DJANGO_DEBUG=1                                   # Linux/macOS: export DJANGO_DEBUG=1
 python manage.py migrate
-python manage.py make_admin 0671234567 --name Тарас
+python manage.py make_admin 0671234567 --name Тарас --pin 4827
 python manage.py runserver
 ```
 Без `POSTGRES_HOST` використовується файл SQLite, SMS-коди друкуються в консоль. Тести: `python manage.py test quests`.

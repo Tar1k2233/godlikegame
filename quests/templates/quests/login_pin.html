@@ -1,0 +1,31 @@
+{% extends "quests/base.html" %}
+{% block content %}
+<div class="login-hero">
+  <div class="tree">{% if creating %}🎁{% else %}🔑{% endif %}</div>
+  <h1>{% if creating %}Привіт, новий учаснику!{% else %}З поверненням!{% endif %}</h1>
+  <p>{{ phone }}</p>
+</div>
+<div class="card">
+  <form method="post">{% csrf_token %}
+    {% if creating %}
+      {% if need_name %}
+        <label for="name">😊 Як тебе звати?</label>
+        <input id="name" type="text" name="name" maxlength="50" value="{{ request.POST.name|default:'' }}" required autofocus>
+      {% endif %}
+      <label for="pin">🔒 Придумай PIN-код з 4 цифр</label>
+      <input id="pin" class="pin" type="password" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" placeholder="• • • •" required {% if not need_name %}autofocus{% endif %}>
+      <label for="pin2">🔁 Повтори PIN-код</label>
+      <input id="pin2" class="pin" type="password" name="pin2" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" placeholder="• • • •" required>
+      <p class="muted">Запам&apos;ятай його або запиши: він знадобиться, щоб увійти з іншого телефону.</p>
+      <button class="btn wide">Почати пригоди 🚀</button>
+    {% else %}
+      <label for="pin">🔒 Твій PIN-код</label>
+      <input id="pin" class="pin" type="password" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" placeholder="• • • •" required autofocus>
+      <button class="btn wide">Увійти</button>
+      <p class="muted center">Забув PIN? Попроси дорослого скинути його.</p>
+    {% endif %}
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  </form>
+  <p class="center"><a class="muted" href="{% url 'login' %}">Інший номер</a></p>
+</div>
+{% endblock %}

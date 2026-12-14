@@ -21,6 +21,16 @@ class UserAdmin(BaseUserAdmin):
     ]
     add_fieldsets = [(None, {"classes": ["wide"], "fields": ["phone", "name", "is_staff"]})]
     filter_horizontal = []
+    actions = ["reset_pin"]
+
+    @admin.action(description="🔑 Скинути PIN (дитина придумає новий при вході)")
+    def reset_pin(self, request, queryset):
+        n = 0
+        for user in queryset:
+            user.set_unusable_password()
+            user.save(update_fields=["password"])
+            n += 1
+        self.message_user(request, f"PIN скинуто: {n}. Хай дитина увійде зі своїм номером і придумає новий PIN.")
 
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(

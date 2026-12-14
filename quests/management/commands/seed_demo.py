@@ -3,7 +3,7 @@
     python manage.py seed_demo          # створити (попередні демо-дані перезаписуються)
     python manage.py seed_demo --clear  # лише видалити демо-дані
 
-Демо-діти мають номери +380000000001 ... +380000000003, тож їх легко відрізнити від справжніх.
+Демо-діти мають номери +380000000001 ... +380000000003 і PIN 1111, тож їх легко відрізнити від справжніх.
 """
 
 import random
@@ -55,6 +55,8 @@ QUESTS = [
         ("Нова книжка", "Нова книжка на твій вибір у книгарні 📚", "book"),
     ),
 ]
+
+DEMO_PIN = "1111"  # PIN демо-дітей
 
 DEMO_PHONES = {
     "Оля": "+380000000001",
@@ -182,7 +184,7 @@ class Command(BaseCommand):
             ]
             quests.append((q, created, [x[3] for x in tasks]))
 
-        kids = {name: User.objects.create_user(phone, name=name) for name, phone in DEMO_PHONES.items()}
+        kids = {name: User.objects.create_user(phone, password=DEMO_PIN, name=name) for name, phone in DEMO_PHONES.items()}
 
         now = timezone.now()
         for n, (kid, qi, ti, status, text, comment, days_ago) in enumerate(SUBMISSIONS):

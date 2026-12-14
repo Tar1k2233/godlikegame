@@ -1,14 +1,16 @@
 import re
 import shutil
+from datetime import timedelta
 import tempfile
 from io import BytesIO
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 from PIL import Image
 
-from .models import PhoneCode, Quest, Submission, Task, User
+from .models import LoginAttempt, Quest, Submission, Task, User
 from .phone import normalize_ua_phone
 
 TMP_MEDIA = tempfile.mkdtemp()
@@ -25,45 +27,6 @@ class PhoneTests(TestCase):
         self.assertEqual(normalize_ua_phone("067 123 45 67"), "+380671234567")
         self.assertEqual(normalize_ua_phone("+38 (067) 123-45-67"), "+380671234567")
         self.assertIsNone(normalize_ua_phone("12345"))
-
-
-@override_settings(SMS_BACKEND="console")
-class LoginTests(TestCase):
-    def test_full_login_flow(self):
-        with self.assertLogs("quests.sms", level="WARNING") as logs:
-            r = self.client.post(reverse("login"), {"phone": "0671234567"})
-        self.assertRedirects(r, reverse("login_code"))
-        code = re.search(r": (\d{4})$", logs.output[0]).group(1)
-
-        r = self.client.post(reverse("login_code"), {"code": "0000" if code != "0000" else "1111"})
-        self.assertContains(r, "неправильний")
-
-        r = self.client.post(reverse("login_code"), {"code": code})
-        # Новий користувач без імені одразу йде на сторінку привітання.
-        self.assertRedirects(r, reverse("welcome"), fetch_redirect_response=False)
-        self.assertTrue(User.objects.filter(phone="+380671234567").exists())
-        self.assertRedirects(self.client.get(reverse("home")), reverse("welcome"))
-
-    def test_resend_rate_limit(self):
-        self.client.post(reverse("login"), {"phone": "0671234567"})
-        self.client.get(reverse("login"))
-        r = self.client.post(reverse("login"), {"phone": "0671234567"})
-        self.assertContains(r, "Зачекай")
-        self.assertEqual(PhoneCode.objects.count(), 1)
-
-    def test_too_many_attempts(self):
-        with self.assertLogs("quests.sms", level="WARNING") as logs:
-            self.client.post(reverse("login"), {"phone": "0671234567"})
-        code = re.search(r": (\d{4})$", logs.output[0]).group(1)
-        wrong = "0000" if code != "0000" else "1111"
-        for _ in range(5):
-            self.client.post(reverse("login_code"), {"code": wrong})
-        r = self.client.post(reverse("login_code"), {"code": code})
-        self.assertContains(r, "неправильний")
-
-    def test_pages_require_login(self):
-        self.assertRedirects(self.client.get(reverse("rewards")), "/login/?next=/rewards/")
-        self.assertRedirects(self.client.get(reverse("rating")), "/login/?next=/rating/")
 
 
 @override_settings(MEDIA_ROOT=TMP_MEDIA)
@@ -283,46 +246,7 @@ class OpenQuestTests(TestCase):
         self.assertEqual(self.client.get(reverse("task_detail", args=[t1.pk])).status_code, 200)
 
 
-class TurboSmsTests(TestCase):
-    def _fake(self, body):
-        import json
-        from unittest import mock
-
-        resp = mock.MagicMock()
-        resp.__enter__.return_value = resp
-        resp.read.return_value = json.dumps(body).encode()
-        return mock.patch("urllib.request.urlopen", return_value=resp)
-
-    @override_settings(SMS_BACKEND="turbosms", TURBOSMS_TOKEN="tok", TURBOSMS_SENDER="Kvesty")
-    def test_send_and_verify(self):
-        import json
-
-        ok = {"response_code": 0, "response_status": "OK",
-              "response_result": [{"phone": "380671234567", "response_code": 0, "message_id": "x", "response_status": "OK"}]}
-        with self._fake(ok) as m:
-            r = self.client.post(reverse("login"), {"phone": "0671234567"})
-        self.assertRedirects(r, reverse("login_code"))
-        req = m.call_args.args[0]
-        self.assertEqual(req.full_url, "https://api.turbosms.ua/message/send.json")
-        self.assertEqual(req.get_header("Authorization"), "Bearer tok")
-        body = json.loads(req.data)
-        self.assertEqual(body["recipients"], ["380671234567"])
-        self.assertEqual(body["sms"]["sender"], "Kvesty")
-        code = re.search(r"(\d{4})$", body["sms"]["text"]).group(1)
-        r = self.client.post(reverse("login_code"), {"code": code})
-        self.assertRedirects(r, reverse("welcome"), fetch_redirect_response=False)
-
-    @override_settings(SMS_BACKEND="turbosms", TURBOSMS_TOKEN="tok", TURBOSMS_SENDER="Kvesty")
-    def test_rejected_by_provider(self):
-        bad = {"response_code": 0, "response_status": "OK",
-               "response_result": [{"phone": "380671234567", "response_code": 305, "response_status": "INVALID_PHONE"}]}
-        with self._fake(bad), self.assertLogs("quests.sms", level="ERROR"):
-            r = self.client.post(reverse("login"), {"phone": "0671234567"})
-        self.assertContains(r, "Не вдалося надіслати SMS")
-        self.assertEqual(PhoneCode.objects.count(), 0)
-
-
-@override_settings(MEDIA_ROOT=TMP_MEDIA, SMS_BACKEND="console")
+@override_settings(MEDIA_ROOT=TMP_MEDIA)
 class GuestTests(TestCase):
     def setUp(self):
         self.q = Quest.objects.create(title="Зима", description="Опис", is_published=True, reward_title="Какао")
@@ -348,13 +272,9 @@ class GuestTests(TestCase):
 
     def test_login_returns_to_quest(self):
         nxt = reverse("quest_detail", args=[self.q.pk])
-        with self.assertLogs("quests.sms", level="WARNING") as logs:
-            self.client.get(reverse("login") + "?next=" + nxt)
-            self.client.post(reverse("login") + "?next=" + nxt, {"phone": "0671234567"})
-        code = re.search(r": (\d{4})$", logs.output[0]).group(1)
-        r = self.client.post(reverse("login_code"), {"code": code})
-        self.assertRedirects(r, reverse("welcome"), fetch_redirect_response=False)
-        r = self.client.post(reverse("welcome"), {"name": "Петро"})
+        self.client.get(reverse("login") + "?next=" + nxt)
+        self.client.post(reverse("login"), {"phone": "0671234567"})
+        r = self.client.post(reverse("login_pin"), {"name": "Петро", "pin": "4821", "pin2": "4821"})
         self.assertRedirects(r, nxt, fetch_redirect_response=False)
 
     def test_external_next_ignored(self):
@@ -362,44 +282,75 @@ class GuestTests(TestCase):
         self.assertNotIn("login_next", self.client.session)
 
 
-class TwilioTests(TestCase):
-    def _resp(self, body):
-        import json
-        from unittest import mock
+class PinLoginTests(TestCase):
+    def start(self, phone="0671234567"):
+        r = self.client.post(reverse("login"), {"phone": phone})
+        self.assertRedirects(r, reverse("login_pin"))
 
-        r = mock.MagicMock()
-        r.__enter__.return_value = r
-        r.read.return_value = json.dumps(body).encode()
-        return r
+    def test_signup_then_login(self):
+        self.start()
+        r = self.client.get(reverse("login_pin"))
+        self.assertContains(r, "Придумай PIN")
+        r = self.client.post(reverse("login_pin"), {"name": "Оля", "pin": "12", "pin2": "12"})
+        self.assertContains(r, "4 цифр")
+        r = self.client.post(reverse("login_pin"), {"name": "Оля", "pin": "4821", "pin2": "4822"})
+        self.assertContains(r, "не збігаються")
+        r = self.client.post(reverse("login_pin"), {"name": "Оля", "pin": "4821", "pin2": "4821"})
+        self.assertRedirects(r, reverse("home"), fetch_redirect_response=False)
+        user = User.objects.get(phone="+380671234567")
+        self.assertEqual(user.name, "Оля")
+        self.assertNotEqual(user.password, "4821")
+        self.assertTrue(user.password.startswith("pbkdf2_"))  # зберігається лише хеш
 
-    @override_settings(SMS_BACKEND="twilio", TWILIO_ACCOUNT_SID="AC1", TWILIO_AUTH_TOKEN="tok", TWILIO_VERIFY_SERVICE_SID="VA1")
-    def test_send_and_check(self):
-        import base64
-        import urllib.parse
-        from unittest import mock
+        self.client.logout()
+        self.start()
+        self.assertContains(self.client.get(reverse("login_pin")), "Твій PIN-код")
+        r = self.client.post(reverse("login_pin"), {"pin": "0000"})
+        self.assertContains(r, "Неправильний PIN")
+        r = self.client.post(reverse("login_pin"), {"pin": "4821"})
+        self.assertRedirects(r, reverse("home"), fetch_redirect_response=False)
 
-        with mock.patch("urllib.request.urlopen", side_effect=[
-            self._resp({"status": "pending"}),
-            self._resp({"status": "pending"}),
-            self._resp({"status": "approved"}),
-        ]) as m:
-            r = self.client.post(reverse("login"), {"phone": "0671234567"})
-            self.assertRedirects(r, reverse("login_code"))
-            req = m.call_args_list[0].args[0]
-            self.assertEqual(req.full_url, "https://verify.twilio.com/v2/Services/VA1/Verifications")
-            self.assertEqual(req.get_header("Authorization"), "Basic " + base64.b64encode(b"AC1:tok").decode())
-            self.assertEqual(urllib.parse.parse_qs(req.data.decode())["To"], ["+380671234567"])
+    def test_lock_after_failures(self):
+        User.objects.create_user("+380671234567", password="4821", name="Оля")
+        self.start()
+        for _ in range(5):
+            self.client.post(reverse("login_pin"), {"pin": "0000"})
+        r = self.client.post(reverse("login_pin"), {"pin": "4821"})  # навіть правильний PIN не пускає
+        self.assertContains(r, "Забагато")
+        self.assertNotIn("_auth_user_id", self.client.session)
+        # через 15 хвилин можна знову
+        LoginAttempt.objects.update(created_at=timezone.now() - timedelta(minutes=16))
+        r = self.client.post(reverse("login_pin"), {"pin": "4821"})
+        self.assertRedirects(r, reverse("home"), fetch_redirect_response=False)
 
-            r = self.client.post(reverse("login_code"), {"code": "1111"})
-            self.assertContains(r, "неправильний")
-            r = self.client.post(reverse("login_code"), {"code": "2222"})
-            self.assertRedirects(r, reverse("welcome"), fetch_redirect_response=False)
-            check = m.call_args_list[2].args[0]
-            self.assertTrue(check.full_url.endswith("/VerificationCheck"))
-            self.assertEqual(urllib.parse.parse_qs(check.data.decode())["Code"], ["2222"])
+    def test_ip_limit_across_numbers(self):
+        for i in range(30):
+            LoginAttempt.objects.create(phone=f"+3806700000{i:02d}", ip="127.0.0.1", success=False)
+        User.objects.create_user("+380671234567", password="4821", name="Оля")
+        self.start()
+        r = self.client.post(reverse("login_pin"), {"pin": "4821"})
+        self.assertContains(r, "Забагато")
 
-    @override_settings(SMS_BACKEND="twilio", TWILIO_ACCOUNT_SID="", TWILIO_AUTH_TOKEN="", TWILIO_VERIFY_SERVICE_SID="")
-    def test_missing_keys(self):
-        with self.assertLogs("quests.sms", level="ERROR"):
-            r = self.client.post(reverse("login"), {"phone": "0671234567"})
-        self.assertContains(r, "Не вдалося надіслати SMS")
+    def test_admin_reset_pin(self):
+        kid = User.objects.create_user("+380671234567", password="4821", name="Оля")
+        admin = User.objects.create_superuser("+380670000009", "9999", name="Тарас")
+        self.client.force_login(admin)
+        self.client.post(reverse("admin:quests_user_changelist"), {"action": "reset_pin", "_selected_action": [kid.pk]})
+        kid.refresh_from_db()
+        self.assertFalse(kid.has_usable_password())
+        self.client.logout()
+        self.start()
+        r = self.client.get(reverse("login_pin"))
+        self.assertContains(r, "Придумай PIN")
+        self.assertNotContains(r, "Як тебе звати")  # ім'я лишається
+        r = self.client.post(reverse("login_pin"), {"pin": "5555", "pin2": "5555"})
+        self.assertRedirects(r, reverse("home"), fetch_redirect_response=False)
+        kid.refresh_from_db()
+        self.assertTrue(kid.check_password("5555"))
+
+    def test_admin_login_page_redirects_to_pin_login(self):
+        r = self.client.get("/admin/login/?next=/admin/")
+        self.assertRedirects(r, "/login/?next=/admin/", fetch_redirect_response=False)
+
+    def test_pages_require_login(self):
+        self.assertRedirects(self.client.get(reverse("rewards")), "/login/?next=/rewards/")

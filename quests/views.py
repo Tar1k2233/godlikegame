@@ -18,7 +18,8 @@ from . import progress
 from .images import BadImage, normalize_photo
 from .models import Quest, Submission, SubmissionPhoto, Task
 from .phone import normalize_ua_phone
-from .sms import SmsError, send_code, verify_code
+from . import pin as pins
+from .models import LoginAttempt
 
 User = get_user_model()
 
@@ -45,6 +46,7 @@ def _after_login_redirect(request):
 
 
 def login_phone(request):
+    """Крок 1: номер телефону."""
     _remember_next(request)
     if request.user.is_authenticated:
         return _after_login_redirect(request)
@@ -56,36 +58,69 @@ def login_phone(request):
         if not phone:
             error = "Введи номер у форматі 0XX XXX XX XX"
         else:
-            try:
-                send_code(phone, _client_ip(request))
-            except SmsError as e:
-                error = str(e)
-            else:
-                request.session["login_phone"] = phone
-                return redirect("login_code")
+            request.session["login_phone"] = phone
+            return redirect("login_pin")
     return render(request, "quests/login_phone.html", {"error": error, "phone": phone_input})
 
 
-def login_code(request):
+def login_pin(request):
+    """Крок 2: ввести свій PIN або, якщо номер новий (чи PIN скинуто), придумати його."""
     phone = request.session.get("login_phone")
     if not phone:
         return redirect("login")
+    user = User.objects.filter(phone=phone).first()
+    creating = not (user and user.has_usable_password())
+    need_name = not (user and user.name)
+    ip = _client_ip(request)
     error = None
+
     if request.method == "POST":
-        if verify_code(phone, request.POST.get("code", "")):
-            user, _ = User.objects.get_or_create(phone=phone)
-            if not user.is_active:
+        pin = request.POST.get("pin", "").strip()
+        if creating:
+            pin2 = request.POST.get("pin2", "").strip()
+            name = request.POST.get("name", "").strip()[:50]
+            if need_name and not name:
+                error = "Напиши, як тебе звати."
+            elif not pins.valid_pin(pin):
+                error = "PIN має складатися з 4 цифр."
+            elif pin != pin2:
+                error = "PIN-коди не збігаються. Спробуй ще раз."
+            elif pins.signup_blocked(ip):
+                error = "Забагато реєстрацій. Спробуй пізніше."
+            elif user and not user.is_active:
                 error = "Акаунт вимкнено."
             else:
-                nxt = request.session.get("login_next")
-                request.session.pop("login_phone", None)
-                login(request, user, backend="django.contrib.auth.backends.ModelBackend")
-                if nxt:  # login() міняє сесію, переносимо адресу повернення
-                    request.session["login_next"] = nxt
-                return _after_login_redirect(request)
+                with transaction.atomic():
+                    user = user or User(phone=phone)
+                    if need_name:
+                        user.name = name
+                    user.set_password(pin)
+                    user.save()
+                pins.record(phone, ip, True, LoginAttempt.SIGNUP)
+                return _finish_login(request, user)
         else:
-            error = "Код неправильний або застарів."
-    return render(request, "quests/login_code.html", {"error": error, "phone": phone})
+            error = pins.lock_message(phone, ip)
+            if not error:
+                ok = user.is_active and user.check_password(pin)
+                pins.record(phone, ip, ok)
+                if ok:
+                    return _finish_login(request, user)
+                error = pins.lock_message(phone, ip) or "Неправильний PIN. Спробуй ще раз."
+
+    return render(
+        request,
+        "quests/login_pin.html",
+        {"error": error, "phone": phone, "creating": creating, "need_name": need_name},
+    )
+
+
+def _finish_login(request, user):
+    nxt = request.session.get("login_next")
+    request.session.pop("login_phone", None)
+    login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+    if nxt:  # login() міняє сесію, переносимо адресу повернення
+        request.session["login_next"] = nxt
+    return _after_login_redirect(request)
 
 
 @require_POST

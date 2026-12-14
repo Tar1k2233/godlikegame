@@ -9,7 +9,7 @@
   <form method="post">{% csrf_token %}
     <label for="phone">📱 Твій номер телефону</label>
     <input id="phone" type="tel" name="phone" inputmode="tel" autocomplete="tel" placeholder="0XX XXX XX XX" value="{{ phone }}" required autofocus>
-    <button class="btn wide">Отримати код ✨</button>
+    <button class="btn wide">Далі ✨</button>
     {% if error %}<p class="error">{{ error }}</p>{% endif %}
   </form>
 </div>

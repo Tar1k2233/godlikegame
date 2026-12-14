@@ -119,29 +119,19 @@ MAX_PHOTOS_PER_SUBMISSION = 5
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# Сесія живе 90 днів, щоб дитині не треба було щоразу отримувати SMS.
+# Сесія живе 90 днів, щоб дитині не треба було щоразу вводити PIN.
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 90
-# Кожен візит продовжує сесію ще на 90 днів: хто заходить хоч раз на 3 місяці, SMS більше не потрібна.
+# Кожен візит продовжує сесію ще на 90 днів.
 SESSION_SAVE_EVERY_REQUEST = True
 
-# ---- SMS ----
-# console: код друкується в лог (docker compose logs web | findstr SMS) — для тестів без витрат.
-# turbosms: справжні SMS через TurboSMS.
-# twilio: справжні SMS через Twilio Verify (код генерує й перевіряє Twilio).
-SMS_BACKEND = os.environ.get("SMS_BACKEND", "console")
-TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "")
-TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "")
-TWILIO_VERIFY_SERVICE_SID = os.environ.get("TWILIO_VERIFY_SERVICE_SID", "")
-TURBOSMS_TOKEN = os.environ.get("TURBOSMS_TOKEN", "")
-TURBOSMS_SENDER = os.environ.get("TURBOSMS_SENDER", "")
-SMS_TEXT = os.environ.get("SMS_TEXT", "Код для входу в Різдвяні квести: {code}")
-# Обмеження, щоб ніхто не спалив баланс SMS.
-SMS_RESEND_SECONDS = 60
-SMS_MAX_PER_PHONE_PER_HOUR = 5
-SMS_MAX_PER_IP_PER_HOUR = 20
-OTP_LENGTH = 4
-OTP_MAX_ATTEMPTS = 5
-OTP_TTL_SECONDS = 10 * 60
+# ---- Вхід за номером і PIN ----
+PIN_LENGTH = 4
+# Захист від підбору PIN: після стількох невдалих спроб вхід для номера блокується на LOCK_MINUTES.
+LOGIN_MAX_FAILS_PER_PHONE = 5
+LOGIN_LOCK_MINUTES = 15
+# І для однієї IP-адреси (захист від перебору багатьох номерів).
+LOGIN_MAX_FAILS_PER_IP_PER_HOUR = 30
+LOGIN_MAX_SIGNUPS_PER_IP_PER_HOUR = 10
 
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

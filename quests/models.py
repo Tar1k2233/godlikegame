@@ -190,12 +190,14 @@ class SubmissionPhoto(models.Model):
         verbose_name_plural = "фото"
 
 
-class PhoneCode(models.Model):
-    """Журнал надісланих SMS-кодів: для обмеження частоти і для тестового режиму."""
+class LoginAttempt(models.Model):
+    """Журнал спроб входу й реєстрації: для захисту PIN від підбору."""
+
+    LOGIN = "login"
+    SIGNUP = "signup"
 
     phone = models.CharField(max_length=20, db_index=True)
-    ip = models.GenericIPAddressField(null=True, blank=True)
-    code_hash = models.CharField(max_length=128, blank=True)
-    attempts = models.PositiveIntegerField(default=0)
-    used = models.BooleanField(default=False)
+    ip = models.GenericIPAddressField(null=True, blank=True, db_index=True)
+    kind = models.CharField(max_length=10, default=LOGIN)
+    success = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
