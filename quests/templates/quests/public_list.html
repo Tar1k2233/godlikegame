@@ -5,11 +5,9 @@
   <nav><a class="active" href="{% url 'login' %}">Увійти</a></nav>
 </header>
 <div class="card hero">
-  <div class="hero-emoji">🎄🎁⛄</div>
-  <h1>Зимові квести для дітей</h1>
-  <p>Виконуй цікаві завдання: ліпи сніговика, читай книжки, допомагай рідним. Надсилай фото, збирай ⭐ і отримуй справжні нагороди!</p>
+  <h1>🎄 Зимові квести для дітей ⛄</h1>
+  <p>Виконуй цікаві завдання і отримуй справжні нагороди.</p>
   <a class="btn" href="{% url 'login' %}">Взяти участь ✨</a>
-  <p class="muted" style="margin:10px auto 0">Реєстрація за номером телефону і власним PIN-кодом.</p>
 </div>
 <div class="quest-grid">
 {% for it in items %}
